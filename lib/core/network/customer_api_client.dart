@@ -1,5 +1,5 @@
+import 'dart:async';
 import 'dart:convert';
-import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 import 'package:customer_app/core/config/app_config.dart';
@@ -23,6 +23,7 @@ class CustomerApiClient {
   final String _baseUrl;
   final TokenStorage tokenStorage;
   final http.Client _httpClient;
+  static const Duration _requestTimeout = Duration(seconds: 20);
 
   static String _normalizeBaseUrl(String raw) {
     final trimmed = raw.trim();
@@ -32,6 +33,33 @@ class CustomerApiClient {
   }
 
   Uri _uri(String path) => Uri.parse('$_baseUrl$path');
+
+  Future<http.Response> _send(Future<http.Response> Function() call) async {
+    try {
+      return await call().timeout(_requestTimeout);
+    } on TimeoutException {
+      throw const CustomerApiException(
+        statusCode: 408,
+        code: 'TIMEOUT',
+        message: 'Request timed out. Please check your connection and try again.',
+      );
+    } on http.ClientException {
+      throw const CustomerApiException(
+        statusCode: 0,
+        code: 'NETWORK_ERROR',
+        message: 'No internet connection. Please check your network and try again.',
+      );
+    } catch (e) {
+      if (e.toString().contains('SocketException')) {
+        throw const CustomerApiException(
+          statusCode: 0,
+          code: 'NETWORK_ERROR',
+          message: 'No internet connection. Please check your network and try again.',
+        );
+      }
+      rethrow;
+    }
+  }
 
   Future<Map<String, String>> _headers({required bool authRequired}) async {
     final headers = <String, String>{
@@ -86,21 +114,22 @@ class CustomerApiClient {
 
   /// 1. POST /api/customer/auth/verify-otp (authRequired: false)
   Future<VerifyOtpResponse> verifyOtp({required String idToken}) async {
-    final response = await _httpClient.post(
+    final headers = await _headers(authRequired: false);
+    final response = await _send(() => _httpClient.post(
       _uri('/api/customer/auth/verify-otp'),
-      headers: await _headers(authRequired: false),
+      headers: headers,
       body: jsonEncode({'idToken': idToken}),
-    );
-    debugPrint('API_STATUS: ${response.statusCode} | BODY: ${response.body}');
+    ));
     return VerifyOtpResponse.fromJson(_decodeObject(response));
   }
 
   /// 2. POST /api/customer/auth/logout (authRequired: true)
   Future<bool> logout() async {
-    final response = await _httpClient.post(
+    final headers = await _headers(authRequired: true);
+    final response = await _send(() => _httpClient.post(
       _uri('/api/customer/auth/logout'),
-      headers: await _headers(authRequired: true),
-    );
+      headers: headers,
+    ));
     final data = _decodeObject(response);
     return (data['ok'] as bool?) ?? true;
   }
@@ -111,20 +140,22 @@ class CustomerApiClient {
 
   /// 3. GET /api/customer/profile (authRequired: true)
   Future<CustomerProfileDto> getProfile() async {
-    final response = await _httpClient.get(
+    final headers = await _headers(authRequired: true);
+    final response = await _send(() => _httpClient.get(
       _uri('/api/customer/profile'),
-      headers: await _headers(authRequired: true),
-    );
+      headers: headers,
+    ));
     return CustomerProfileDto.fromJson(_decodeObject(response));
   }
 
   /// 4. PATCH /api/customer/profile (authRequired: true)
   Future<CustomerProfileDto> updateProfile(UpdateProfileRequest request) async {
-    final response = await _httpClient.patch(
+    final headers = await _headers(authRequired: true);
+    final response = await _send(() => _httpClient.patch(
       _uri('/api/customer/profile'),
-      headers: await _headers(authRequired: true),
+      headers: headers,
       body: jsonEncode(request.toJson()),
-    );
+    ));
     return CustomerProfileDto.fromJson(_decodeObject(response));
   }
 
@@ -134,10 +165,11 @@ class CustomerApiClient {
 
   /// 5. GET /api/customer/addresses (authRequired: true)
   Future<List<CustomerAddressDto>> listAddresses() async {
-    final response = await _httpClient.get(
+    final headers = await _headers(authRequired: true);
+    final response = await _send(() => _httpClient.get(
       _uri('/api/customer/addresses'),
-      headers: await _headers(authRequired: true),
-    );
+      headers: headers,
+    ));
     final data = _decodeObject(response);
     final raw = (data['addresses'] as List?) ?? const [];
     return raw
@@ -148,11 +180,12 @@ class CustomerApiClient {
 
   /// 6. POST /api/customer/addresses (authRequired: true)
   Future<CustomerAddressDto> createAddress(CreateAddressRequest request) async {
-    final response = await _httpClient.post(
+    final headers = await _headers(authRequired: true);
+    final response = await _send(() => _httpClient.post(
       _uri('/api/customer/addresses'),
-      headers: await _headers(authRequired: true),
+      headers: headers,
       body: jsonEncode(request.toJson()),
-    );
+    ));
     return CustomerAddressDto.fromJson(_decodeObject(response));
   }
 
@@ -162,21 +195,23 @@ class CustomerApiClient {
     UpdateAddressRequest request,
   ) async {
     final encodedId = Uri.encodeComponent(id);
-    final response = await _httpClient.patch(
+    final headers = await _headers(authRequired: true);
+    final response = await _send(() => _httpClient.patch(
       _uri('/api/customer/addresses/$encodedId'),
-      headers: await _headers(authRequired: true),
+      headers: headers,
       body: jsonEncode(request.toJson()),
-    );
+    ));
     return CustomerAddressDto.fromJson(_decodeObject(response));
   }
 
   /// 8. DELETE /api/customer/addresses/{id} (authRequired: true)
   Future<void> deleteAddress(String id) async {
     final encodedId = Uri.encodeComponent(id);
-    final response = await _httpClient.delete(
+    final headers = await _headers(authRequired: true);
+    final response = await _send(() => _httpClient.delete(
       _uri('/api/customer/addresses/$encodedId'),
-      headers: await _headers(authRequired: true),
-    );
+      headers: headers,
+    ));
     _ensureSuccess(response);
   }
 
@@ -187,20 +222,22 @@ class CustomerApiClient {
   /// 9. GET /api/customer/restaurants/{username} (authRequired: false)
   Future<RestaurantProfileDto> getRestaurant(String username) async {
     final encoded = Uri.encodeComponent(username);
-    final response = await _httpClient.get(
+    final headers = await _headers(authRequired: false);
+    final response = await _send(() => _httpClient.get(
       _uri('/api/customer/restaurants/$encoded'),
-      headers: await _headers(authRequired: false),
-    );
+      headers: headers,
+    ));
     return RestaurantProfileDto.fromJson(_decodeObject(response));
   }
 
   /// 10. GET /api/customer/restaurants/{username}/menu (authRequired: false)
   Future<RestaurantMenuResponseDto> getRestaurantMenu(String username) async {
     final encoded = Uri.encodeComponent(username);
-    final response = await _httpClient.get(
+    final headers = await _headers(authRequired: false);
+    final response = await _send(() => _httpClient.get(
       _uri('/api/customer/restaurants/$encoded/menu'),
-      headers: await _headers(authRequired: false),
-    );
+      headers: headers,
+    ));
     return RestaurantMenuResponseDto.fromJson(_decodeObject(response));
   }
 
@@ -210,30 +247,33 @@ class CustomerApiClient {
 
   /// 11. POST /api/customer/orders/quote (authRequired: true)
   Future<OrderQuoteDto> quoteOrder(QuoteOrderRequest request) async {
-    final response = await _httpClient.post(
+    final headers = await _headers(authRequired: true);
+    final response = await _send(() => _httpClient.post(
       _uri('/api/customer/orders/quote'),
-      headers: await _headers(authRequired: true),
+      headers: headers,
       body: jsonEncode(request.toJson()),
-    );
+    ));
     return OrderQuoteDto.fromJson(_decodeObject(response));
   }
 
   /// 12. POST /api/customer/orders (authRequired: true)
   Future<CustomerOrderDto> createOrder(CreateOrderRequest request) async {
-    final response = await _httpClient.post(
+    final headers = await _headers(authRequired: true);
+    final response = await _send(() => _httpClient.post(
       _uri('/api/customer/orders'),
-      headers: await _headers(authRequired: true),
+      headers: headers,
       body: jsonEncode(request.toJson()),
-    );
+    ));
     return CustomerOrderDto.fromJson(_decodeObject(response));
   }
 
   /// 13. GET /api/customer/orders (authRequired: true)
   Future<List<CustomerOrderDto>> listOrders() async {
-    final response = await _httpClient.get(
+    final headers = await _headers(authRequired: true);
+    final response = await _send(() => _httpClient.get(
       _uri('/api/customer/orders'),
-      headers: await _headers(authRequired: true),
-    );
+      headers: headers,
+    ));
     final data = _decodeObject(response);
     final raw = (data['orders'] as List?) ?? const [];
     return raw
@@ -245,10 +285,11 @@ class CustomerApiClient {
   /// 14. GET /api/customer/orders/{orderId} (authRequired: true)
   Future<CustomerOrderDto> getOrderDetail(String orderId) async {
     final encodedId = Uri.encodeComponent(orderId);
-    final response = await _httpClient.get(
+    final headers = await _headers(authRequired: true);
+    final response = await _send(() => _httpClient.get(
       _uri('/api/customer/orders/$encodedId'),
-      headers: await _headers(authRequired: true),
-    );
+      headers: headers,
+    ));
     return CustomerOrderDto.fromJson(_decodeObject(response));
   }
 
@@ -258,11 +299,12 @@ class CustomerApiClient {
 
   /// 15. POST /api/customer/push-tokens (authRequired: true)
   Future<bool> registerPushToken(PushTokenRequest request) async {
-    final response = await _httpClient.post(
+    final headers = await _headers(authRequired: true);
+    final response = await _send(() => _httpClient.post(
       _uri('/api/customer/push-tokens'),
-      headers: await _headers(authRequired: true),
+      headers: headers,
       body: jsonEncode(request.toJson()),
-    );
+    ));
     final data = _decodeObject(response);
     return (data['ok'] as bool?) ?? true;
   }

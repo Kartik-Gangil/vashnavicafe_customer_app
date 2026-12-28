@@ -6,7 +6,7 @@ import '../../../core/strings/app_strings.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../shared/widgets/app_button.dart';
 import '../../../shared/widgets/app_scaffold.dart';
-import '../../../state/app_state_notifier.dart';
+import '../../../state/providers.dart';
 
 class LogoutRoute extends ConsumerWidget {
   const LogoutRoute({super.key});
@@ -45,6 +45,7 @@ class LogoutRoute extends ConsumerWidget {
             AppButton(
               text: AppStrings.yesLogout,
               onPressed: () async {
+                ref.read(couponProvider.notifier).clear();
                 await ref.read(appStateProvider.notifier).logout();
                 if (context.mounted) context.go(Paths.login);
               },
