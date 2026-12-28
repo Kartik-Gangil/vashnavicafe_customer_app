@@ -40,10 +40,14 @@ Bill computeBill({
   required PricingConfig cfg,
   Money couponDiscount = Money.zero,
   Money coinDiscount = Money.zero,
+  bool includeDelivery = true,
 }) {
-  final waived = itemTotal >= cfg.freeDeliveryThreshold;
-  final delivery = waived ? Money.zero : cfg.deliveryFee;
-  final taxable = itemTotal - couponDiscount - coinDiscount;
+  final waived = includeDelivery && itemTotal >= cfg.freeDeliveryThreshold;
+  final delivery = !includeDelivery
+      ? Money.zero
+      : (waived ? Money.zero : cfg.deliveryFee);
+  final rawTaxable = itemTotal - couponDiscount - coinDiscount;
+  final taxable = rawTaxable.paise < 0 ? Money.zero : rawTaxable;
   final gst = Money((taxable.paise * cfg.gstPercent / 100).round());
   final toPay = itemTotal + cfg.packagingFee + delivery + gst - couponDiscount - coinDiscount;
   return Bill(

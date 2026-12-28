@@ -109,6 +109,7 @@ class _PaymentRouteState extends ConsumerState<PaymentRoute> {
       cfg: defaultPricingConfig(),
       couponDiscount: couponDiscount,
       coinDiscount: coinDiscount,
+      includeDelivery: appState.orderType == ApiOrderType.delivery,
     );
     final quote = appState.quote;
     final toPayRupees = quote != null

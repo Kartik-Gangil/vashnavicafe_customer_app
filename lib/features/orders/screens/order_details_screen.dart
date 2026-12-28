@@ -11,6 +11,7 @@ import 'package:customer_app/data/models/order.dart';
 import 'package:customer_app/shared/widgets/app_button.dart';
 import 'package:customer_app/shared/widgets/app_scaffold.dart';
 import 'package:customer_app/shared/widgets/app_snack_bar.dart';
+import 'package:customer_app/shared/widgets/delivery_otp_card.dart';
 import 'package:customer_app/shared/widgets/empty_state.dart';
 import 'package:customer_app/shared/widgets/food_image.dart';
 import 'package:customer_app/shared/widgets/route_loading.dart';
@@ -199,6 +200,10 @@ class _OrderDetailsRouteState extends ConsumerState<OrderDetailsRoute> {
                   ],
                 ),
               ),
+              if (order.delivery?.hasVisibleOtp == true) ...[
+                const SizedBox(height: 16),
+                DeliveryOtpCard(delivery: order.delivery!),
+              ],
               const SizedBox(height: 16),
               Container(
                 padding:

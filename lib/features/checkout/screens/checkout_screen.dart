@@ -21,21 +21,24 @@ class CheckoutRoute extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final appState = ref.watch(appStateProvider);
     final coupon = ref.watch(couponProvider);
+    final isLive = ref.watch(appConfigProvider).isLiveApiEnabled;
     final cart = appState.cart;
+    final isDelivery = appState.orderType == ApiOrderType.delivery;
 
     final itemTotalRupees = cart.fold(0, (sum, e) => sum + e.lineTotal);
-    final coinDiscount = appState.appliedCoins >= AppConfig.minCoinsRedemption
+    final activeCouponDiscount = isLive ? Money.zero : coupon.discount;
+    final coinDiscount = !isLive && appState.appliedCoins >= AppConfig.minCoinsRedemption
         ? Money(appState.appliedCoins * 100)
         : Money.zero;
     final bill = computeBill(
       itemTotal: Money.rupees(itemTotalRupees),
       cfg: defaultPricingConfig(),
-      couponDiscount: coupon.discount,
+      couponDiscount: activeCouponDiscount,
       coinDiscount: coinDiscount,
+      includeDelivery: isDelivery,
     );
     final quote = appState.quote;
-    final totalDiscount = coupon.discount + coinDiscount;
-    final isDelivery = appState.orderType == ApiOrderType.delivery;
+    final totalDiscount = activeCouponDiscount + coinDiscount;
     final activeAddress = appState.selectedAddress;
     final addressText = activeAddress != null
         ? activeAddress.address
@@ -170,7 +173,7 @@ class CheckoutRoute extends ConsumerWidget {
                   ),
                   const Spacer(),
                   Text(
-                    '${cart.length} ${cart.length == 1 ? 'Item' : 'Items'}',
+                    '${appState.cartCount} ${appState.cartCount == 1 ? 'Item' : 'Items'}',
                     style: const TextStyle(
                       fontSize: 12,
                       color: AppColors.textSecondary,

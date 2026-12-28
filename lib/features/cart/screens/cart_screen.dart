@@ -66,16 +66,17 @@ class _CartRouteState extends ConsumerState<CartRoute> {
     unawaited(ref.read(appStateProvider.notifier).quoteCart());
   }
 
-  Bill _bill(AppState appState, Money couponDiscount) {
+  Bill _bill(AppState appState, Money couponDiscount, {required bool isLive}) {
     final totalRupees = appState.cart.fold(0, (sum, e) => sum + e.lineTotal);
-    final coinDiscount = appState.appliedCoins >= AppConfig.minCoinsRedemption
+    final coinDiscount = !isLive && appState.appliedCoins >= AppConfig.minCoinsRedemption
         ? Money(appState.appliedCoins * 100)
         : Money.zero;
     return computeBill(
       itemTotal: Money.rupees(totalRupees),
       cfg: defaultPricingConfig(),
-      couponDiscount: couponDiscount,
+      couponDiscount: isLive ? Money.zero : couponDiscount,
       coinDiscount: coinDiscount,
+      includeDelivery: appState.orderType == ApiOrderType.delivery,
     );
   }
 
@@ -122,12 +123,14 @@ class _CartRouteState extends ConsumerState<CartRoute> {
       );
     }
 
+    final isLive = config.isLiveApiEnabled;
     final quote = appState.quote;
-    final bill = _bill(appState, coupon.discount);
-    final coinDiscount = appState.appliedCoins >= AppConfig.minCoinsRedemption
+    final bill = _bill(appState, coupon.discount, isLive: isLive);
+    final activeCouponDiscount = isLive ? Money.zero : coupon.discount;
+    final coinDiscount = !isLive && appState.appliedCoins >= AppConfig.minCoinsRedemption
         ? Money(appState.appliedCoins * 100)
         : Money.zero;
-    final totalSaved = coupon.discount +
+    final totalSaved = activeCouponDiscount +
         coinDiscount +
         (quote == null && bill.deliveryWaived
             ? AppConfig.deliveryFee
@@ -448,10 +451,10 @@ class _CartRouteState extends ConsumerState<CartRoute> {
                               bill.deliveryWaived ? AppColors.success : null,
                         ),
                       _billRow(AppStrings.gst, bill.gst.format()),
-                      if (coupon.discount.paise > 0)
+                      if (activeCouponDiscount.paise > 0)
                         _billRow(
                           'Coupon Discount',
-                          '-${coupon.discount.format()}',
+                          '-${activeCouponDiscount.format()}',
                           valueColor: AppColors.success,
                         ),
                       if (coinDiscount.paise > 0)
