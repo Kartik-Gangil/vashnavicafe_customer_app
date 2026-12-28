@@ -1,0 +1,470 @@
+{
+  "service": "restro-POS Customer Ordering App API",
+  "version": "1.0.0",
+  "baseUrl": "https://<your-vercel-domain>",
+  "contentType": "application/json",
+  "auth": {
+    "scheme": "Bearer JWT (HS256)",
+    "header": "Authorization: Bearer <accessToken>",
+    "tokenKind": "customer",
+    "role": "CUSTOMER",
+    "expiresInSeconds": 2592000,
+    "flow": "Verify phone number with Firebase Phone Auth on Flutter client -> call POST /api/customer/auth/verify-otp with Firebase idToken -> store returned accessToken in FlutterSecureStorage -> attach Authorization header on all protected endpoints."
+  },
+  "errorFormat": {
+    "error": {
+      "code": "ERROR_CODE",
+      "message": "Human readable error message",
+      "fieldErrors": {
+        "fieldName": ["Optional Zod validation error message"]
+      }
+    }
+  },
+  "endpoints": [
+    {
+      "id": "customer_verify_otp",
+      "group": "auth",
+      "method": "POST",
+      "path": "/api/customer/auth/verify-otp",
+      "authRequired": false,
+      "description": "Exchanges a Firebase Phone Auth ID token for a scoped 30-day customer bearer JWT. Upserts the Customer record by phone.",
+      "requestBody": {
+        "idToken": "string (required, min 10 chars, Firebase ID token)"
+      },
+      "responseExample": {
+        "accessToken": "<jwt>",
+        "expiresIn": 2592000,
+        "customer": {
+          "id": "clx...",
+          "phone": "+919876543210",
+          "name": "Rahul Sharma",
+          "email": "rahul@example.com"
+        }
+      },
+      "errorCodes": [400, 401, 403]
+    },
+    {
+      "id": "customer_logout",
+      "group": "auth",
+      "method": "POST",
+      "path": "/api/customer/auth/logout",
+      "authRequired": true,
+      "description": "Stateless logout acknowledgement; client should delete stored accessToken from FlutterSecureStorage.",
+      "requestBody": null,
+      "responseExample": {
+        "ok": true
+      },
+      "errorCodes": [401, 403]
+    },
+    {
+      "id": "customer_get_profile",
+      "group": "profile",
+      "method": "GET",
+      "path": "/api/customer/profile",
+      "authRequired": true,
+      "description": "Returns the signed-in customer's profile.",
+      "requestBody": null,
+      "responseExample": {
+        "id": "clx...",
+        "phone": "+919876543210",
+        "name": "Rahul Sharma",
+        "email": "rahul@example.com",
+        "isActive": true
+      },
+      "errorCodes": [401, 403, 404]
+    },
+    {
+      "id": "customer_update_profile",
+      "group": "profile",
+      "method": "PATCH",
+      "path": "/api/customer/profile",
+      "authRequired": true,
+      "description": "Updates the signed-in customer's name and/or email.",
+      "requestBody": {
+        "name": "string (optional)",
+        "email": "string | null (optional, valid email)"
+      },
+      "responseExample": {
+        "id": "clx...",
+        "phone": "+919876543210",
+        "name": "Rahul Sharma",
+        "email": "rahul@example.com"
+      },
+      "errorCodes": [400, 401, 403]
+    },
+    {
+      "id": "customer_list_addresses",
+      "group": "addresses",
+      "method": "GET",
+      "path": "/api/customer/addresses",
+      "authRequired": true,
+      "description": "Lists saved delivery addresses for the signed-in customer (default address first).",
+      "requestBody": null,
+      "responseExample": {
+        "addresses": [
+          {
+            "id": "clx_addr...",
+            "label": "Home",
+            "recipientName": "Rahul Sharma",
+            "recipientPhone": "+919876543210",
+            "addressLine1": "123 MG Road",
+            "addressLine2": "Flat 4B",
+            "landmark": "Near City Mall",
+            "city": "Kota",
+            "state": "Rajasthan",
+            "postalCode": "324005",
+            "latitude": 25.18,
+            "longitude": 75.83,
+            "isDefault": true
+          }
+        ]
+      },
+      "errorCodes": [401, 403]
+    },
+    {
+      "id": "customer_create_address",
+      "group": "addresses",
+      "method": "POST",
+      "path": "/api/customer/addresses",
+      "authRequired": true,
+      "description": "Creates a new saved delivery address. If isDefault is true, unsets previous default atomically.",
+      "requestBody": {
+        "label": "string (required, 1..40 chars, e.g. Home/Work)",
+        "recipientName": "string (optional)",
+        "recipientPhone": "string (optional, valid phone)",
+        "addressLine1": "string (required, 3..200 chars)",
+        "addressLine2": "string (optional, max 200 chars)",
+        "landmark": "string (optional, max 120 chars)",
+        "city": "string (required, 1..80 chars)",
+        "state": "string (optional, max 80 chars)",
+        "postalCode": "string (optional, max 20 chars)",
+        "latitude": "number (optional, -90..90)",
+        "longitude": "number (optional, -180..180)",
+        "isDefault": "boolean (optional)"
+      },
+      "responseExample": {
+        "id": "clx_addr...",
+        "label": "Home",
+        "addressLine1": "123 MG Road",
+        "city": "Kota",
+        "isDefault": true
+      },
+      "errorCodes": [400, 401, 403]
+    },
+    {
+      "id": "customer_update_address",
+      "group": "addresses",
+      "method": "PATCH",
+      "path": "/api/customer/addresses/{id}",
+      "authRequired": true,
+      "description": "Updates an existing address owned by the signed-in customer. All fields optional.",
+      "pathParams": {
+        "id": "string (CustomerAddress id)"
+      },
+      "requestBody": {
+        "label": "string (optional)",
+        "addressLine1": "string (optional)",
+        "city": "string (optional)",
+        "isDefault": "boolean (optional)"
+      },
+      "responseExample": {
+        "id": "clx_addr...",
+        "label": "Work",
+        "isDefault": true
+      },
+      "errorCodes": [400, 401, 403, 404]
+    },
+    {
+      "id": "customer_delete_address",
+      "group": "addresses",
+      "method": "DELETE",
+      "path": "/api/customer/addresses/{id}",
+      "authRequired": true,
+      "description": "Soft-deletes a saved address owned by the signed-in customer.",
+      "pathParams": {
+        "id": "string (CustomerAddress id)"
+      },
+      "requestBody": null,
+      "responseExample": null,
+      "errorCodes": [401, 403, 404]
+    },
+    {
+      "id": "customer_get_restaurant",
+      "group": "restaurants",
+      "method": "GET",
+      "path": "/api/customer/restaurants/{username}",
+      "authRequired": false,
+      "description": "Public restaurant profile including branding, location, business hours, service flags, and delivery configuration.",
+      "pathParams": {
+        "username": "string (Restaurant unique username)"
+      },
+      "requestBody": null,
+      "responseExample": {
+        "id": "clx_rest...",
+        "name": "Spice Kitchen",
+        "slug": "spice-kitchen",
+        "username": "spicekitchen",
+        "tagline": "Fresh Indian Cuisine",
+        "brandColor": "#FF5722",
+        "logoUrl": "https://...",
+        "coverUrl": "https://...",
+        "phone": "+919876543210",
+        "addressLine1": "Main Market",
+        "addressLine2": null,
+        "city": "Kota",
+        "state": "Rajasthan",
+        "postalCode": "324001",
+        "latitude": 25.18,
+        "longitude": 75.83,
+        "cuisines": ["North Indian", "Chinese"],
+        "businessHours": {},
+        "serviceDineIn": true,
+        "serviceTakeaway": true,
+        "serviceDelivery": true,
+        "deliveryFeeFlat": 30,
+        "minDeliveryOrder": 199,
+        "deliveryRadiusKm": 5,
+        "pricesTaxInclusive": false
+      },
+      "errorCodes": [404]
+    },
+    {
+      "id": "customer_get_restaurant_menu",
+      "group": "restaurants",
+      "method": "GET",
+      "path": "/api/customer/restaurants/{username}/menu",
+      "authRequired": false,
+      "description": "Public menu for a restaurant with delivery or takeaway enabled (reuses getMenu()).",
+      "pathParams": {
+        "username": "string (Restaurant unique username)"
+      },
+      "requestBody": null,
+      "responseExample": {
+        "restaurantId": "clx_rest...",
+        "username": "spicekitchen",
+        "name": "Spice Kitchen",
+        "menu": {
+          "categories": [],
+          "items": []
+        }
+      },
+      "errorCodes": [403, 404]
+    },
+    {
+      "id": "customer_quote_order",
+      "group": "orders",
+      "method": "POST",
+      "path": "/api/customer/orders/quote",
+      "authRequired": true,
+      "description": "Computes authoritative server-side bill using computeBill() (GST, tax-inclusive back-out, round-off, and flat delivery fee). Rejects unavailable items or orders below minDeliveryOrder.",
+      "requestBody": {
+        "restaurantId": "string (required)",
+        "orderType": "TAKEAWAY | DELIVERY (default: DELIVERY)",
+        "items": [
+          {
+            "menuItemId": "string (required)",
+            "variantId": "string (optional)",
+            "modifierIds": ["string (optional, max 20)"],
+            "quantity": "integer (required, 1..50)",
+            "lineNote": "string (optional, max 240 chars)"
+          }
+        ]
+      },
+      "responseExample": {
+        "restaurantId": "clx_rest...",
+        "orderType": "DELIVERY",
+        "subtotal": 400,
+        "taxTotal": 20,
+        "deliveryFee": 30,
+        "roundOff": 0,
+        "grandTotal": 450,
+        "minDeliveryOrder": 199,
+        "lines": [
+          {
+            "menuItemId": "clx_item...",
+            "name": "Paneer Butter Masala",
+            "variantName": "Full",
+            "quantity": 2,
+            "unitPrice": 200,
+            "modifiers": [],
+            "taxRate": 5,
+            "taxInclusive": false,
+            "lineTotal": 420
+          }
+        ]
+      },
+      "errorCodes": [400, 401, 403, 404, 409]
+    },
+    {
+      "id": "customer_create_order",
+      "group": "orders",
+      "method": "POST",
+      "path": "/api/customer/orders",
+      "authRequired": true,
+      "description": "Creates a customer app order (source: CUSTOMER_APP) with strict server-side pricing. Creates OrderDelivery (UNASSIGNED) for DELIVERY orders. COD starts lines as FIRED; ONLINE starts as UNSENT until webhook CAPTURED.",
+      "requestBody": {
+        "restaurantId": "string (required)",
+        "orderType": "TAKEAWAY | DELIVERY (default: DELIVERY)",
+        "idempotencyKey": "string (required, 8..120 chars, use UUID v4)",
+        "addressId": "string (required when orderType is DELIVERY)",
+        "paymentMethod": "ONLINE | COD (default: COD)",
+        "note": "string (optional, max 500 chars)",
+        "items": [
+          {
+            "menuItemId": "string (required)",
+            "variantId": "string (optional)",
+            "modifierIds": ["string (optional, max 20)"],
+            "quantity": "integer (required, 1..50)",
+            "lineNote": "string (optional, max 240 chars)"
+          }
+        ]
+      },
+      "responseExample": {
+        "id": "clx_order...",
+        "orderNumber": 104,
+        "orderType": "DELIVERY",
+        "status": "OPEN",
+        "subtotal": 400,
+        "taxTotal": 20,
+        "deliveryFee": 30,
+        "roundOff": 0,
+        "grandTotal": 450,
+        "createdAt": "2026-12-25T11:15:00.000Z",
+        "restaurant": {
+          "id": "clx_rest...",
+          "name": "Spice Kitchen",
+          "username": "spicekitchen",
+          "logoUrl": "https://..."
+        },
+        "items": [],
+        "payments": [
+          {
+            "id": "clx_pay...",
+            "mode": "CASH",
+            "provider": "MANUAL",
+            "status": "PENDING",
+            "amount": 450,
+            "paidAt": null
+          }
+        ],
+        "delivery": {
+          "id": "clx_del...",
+          "status": "UNASSIGNED",
+          "estimatedMinutes": null,
+          "assignedAt": null,
+          "pickedUpAt": null,
+          "outForDeliveryAt": null,
+          "deliveredAt": null,
+          "rider": null
+        }
+      },
+      "errorCodes": [400, 401, 403, 404, 409]
+    },
+    {
+      "id": "customer_list_orders",
+      "group": "orders",
+      "method": "GET",
+      "path": "/api/customer/orders",
+      "authRequired": true,
+      "description": "Lists the signed-in customer's recent orders (up to 30, newest first).",
+      "requestBody": null,
+      "responseExample": {
+        "orders": []
+      },
+      "errorCodes": [401, 403]
+    },
+    {
+      "id": "customer_get_order_detail",
+      "group": "orders",
+      "method": "GET",
+      "path": "/api/customer/orders/{orderId}",
+      "authRequired": true,
+      "description": "Returns full details for a single customer order including items, payment status, delivery status, and assigned rider info (including last latitude/longitude).",
+      "pathParams": {
+        "orderId": "string (Order id)"
+      },
+      "requestBody": null,
+      "responseExample": {
+        "id": "clx_order...",
+        "orderNumber": 104,
+        "status": "OPEN",
+        "delivery": {
+          "id": "clx_del...",
+          "status": "OUT_FOR_DELIVERY",
+          "rider": {
+            "id": "clx_rider...",
+            "name": "Amit Kumar",
+            "phone": "+919811122233",
+            "photoUrl": null,
+            "vehicleType": "BIKE",
+            "vehicleNumber": "RJ20AB1234",
+            "lastLatitude": 25.19,
+            "lastLongitude": 75.84,
+            "lastLocationAt": "2026-12-25T11:25:00.000Z"
+          }
+        }
+      },
+      "errorCodes": [401, 403, 404]
+    },
+    {
+      "id": "customer_register_push_token",
+      "group": "notifications",
+      "method": "POST",
+      "path": "/api/customer/push-tokens",
+      "authRequired": true,
+      "description": "Registers or updates a push notification token for the customer device.",
+      "requestBody": {
+        "deviceId": "string (required, 1..120 chars)",
+        "expoPushToken": "string (required, 1..255 chars)",
+        "platform": "ios | android",
+        "appVersion": "string (required, 1..40 chars)",
+        "locale": "string (optional, default: en-IN)"
+      },
+      "responseExample": {
+        "ok": true
+      },
+      "errorCodes": [400, 401, 403]
+    },
+    {
+      "id": "payment_webhook",
+      "group": "webhooks_server_only",
+      "method": "POST",
+      "path": "/api/customer/webhooks/payments/{provider}",
+      "authRequired": false,
+      "description": "Server-to-server only (NOT called by Flutter app). Verifies HMAC-SHA256 signature using RAZORPAY_WEBHOOK_SECRET or PAYMENT_WEBHOOK_SECRET, deduplicates via webhookEventId, and fires UNSENT order items when status becomes CAPTURED.",
+      "pathParams": {
+        "provider": "razorpay | paytm | phonepe | stripe"
+      },
+      "headers": {
+        "x-razorpay-signature": "HMAC-SHA256 hex digest (for razorpay)",
+        "x-webhook-signature": "HMAC-SHA256 hex digest (for other providers)",
+        "x-razorpay-event-id": "Optional unique event id",
+        "x-webhook-event-id": "Optional unique event id"
+      },
+      "responseExample": {
+        "ok": true,
+        "paymentId": "clx_pay...",
+        "status": "CAPTURED"
+      },
+      "errorCodes": [400, 401, 404, 500]
+    }
+  ],
+  "enums": {
+    "OrderType": ["TAKEAWAY", "DELIVERY"],
+    "OrderStatus": ["OPEN", "COMPLETED", "VOID"],
+    "OrderSource": ["STAFF", "SELF_ORDER", "CUSTOMER_APP"],
+    "DeliveryStatus": [
+      "UNASSIGNED",
+      "ASSIGNED",
+      "ACCEPTED",
+      "PICKED_UP",
+      "OUT_FOR_DELIVERY",
+      "DELIVERED",
+      "FAILED",
+      "CANCELLED"
+    ],
+    "PaymentMethod": ["ONLINE", "COD"],
+    "PaymentStatus": ["PENDING", "AUTHORIZED", "CAPTURED", "FAILED", "REFUNDED"],
+    "PaymentProvider": ["MANUAL", "RAZORPAY", "PAYTM", "PHONEPE", "STRIPE"]
+  }
+}

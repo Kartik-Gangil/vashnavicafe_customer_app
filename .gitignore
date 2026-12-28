@@ -1,0 +1,10 @@
+/.dart_tool/
+/build/
+/.flutter-plugins
+/.flutter-plugins-dependencies
+*.iml
+.android/keystore.properties
+.env
+*.pubspec.lock
+# Widget Preview related
+.widget_preview/

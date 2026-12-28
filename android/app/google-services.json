@@ -1,0 +1,48 @@
+{
+  "project_info": {
+    "project_number": "131683203941",
+    "project_id": "pos-vashnavicafe",
+    "storage_bucket": "pos-vashnavicafe.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:131683203941:android:ea4b127ca5528d174e7f8c",
+        "android_client_info": {
+          "package_name": "com.example.customer_app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDKZY0-ApVItZ3cwQPN_8fifIQc_zehWZA"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:131683203941:android:61525cd382faaa074e7f8c",
+        "android_client_info": {
+          "package_name": "com.vaishnavi_cafe.rider_app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDKZY0-ApVItZ3cwQPN_8fifIQc_zehWZA"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
