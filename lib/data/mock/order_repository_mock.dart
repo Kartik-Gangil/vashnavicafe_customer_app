@@ -1,4 +1,3 @@
-import 'package:customer_app/core/config/app_config.dart';
 import 'package:customer_app/core/money/money.dart';
 import 'package:customer_app/data/models/cart_item.dart';
 import 'package:customer_app/data/models/customer_api_models.dart';

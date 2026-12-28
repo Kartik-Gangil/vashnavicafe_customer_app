@@ -322,12 +322,18 @@ class AppStateNotifier extends StateNotifier<AppState> {
     state = state.copyWith(
       clearSession: true,
       cart: [],
+      favoriteIds: const [],
       orders: const [],
       addresses: const [],
+      selectedAddressId: '',
+      rewardCoins: 0,
       appliedCoins: 0,
+      recentSearches: const [],
+      notificationsRead: false,
       clearLatestOrder: true,
       clearQuote: true,
       clearQuoteError: true,
+      clearLastApiError: true,
       orderNote: '',
     );
     await _storage.clearSession();
@@ -723,9 +729,7 @@ class AppStateNotifier extends StateNotifier<AppState> {
   }) async {
     if (state.cart.isEmpty) return null;
 
-    if (!_config.isLiveApiEnabled ||
-        _orderRepository == null ||
-        (restaurantId ?? state.restaurant?.id ?? '').isEmpty) {
+    if (!_config.isLiveApiEnabled) {
       final selected = state.addresses
           .where((a) => a.id == (addressId ?? state.selectedAddressId))
           .firstOrNull;
@@ -733,6 +737,17 @@ class AppStateNotifier extends StateNotifier<AppState> {
         address: selected,
         finalTotal: fallbackFinalTotalRupees,
       );
+    }
+
+    final resolvedRestaurantId = restaurantId ?? state.restaurant?.id ?? '';
+    if (_orderRepository == null || resolvedRestaurantId.isEmpty) {
+      const err = CustomerApiException(
+        statusCode: 503,
+        code: 'RESTAURANT_NOT_LOADED',
+        message: 'Restaurant details are unavailable. Please retry when online.',
+      );
+      state = state.copyWith(lastApiError: err.displayMessage);
+      throw err;
     }
 
     final targetRestaurantId = restaurantId ?? state.restaurant!.id;

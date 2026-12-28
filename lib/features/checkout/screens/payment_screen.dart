@@ -97,15 +97,17 @@ class _PaymentRouteState extends ConsumerState<PaymentRoute> {
   Widget build(BuildContext context) {
     final appState = ref.watch(appStateProvider);
     final coupon = ref.watch(couponProvider);
+    final isLive = ref.watch(appConfigProvider).isLiveApiEnabled;
     final cart = appState.cart;
     final totalRupees = cart.fold(0, (sum, e) => sum + e.lineTotal);
-    final coinDiscount = appState.appliedCoins >= AppConfig.minCoinsRedemption
+    final coinDiscount = !isLive && appState.appliedCoins >= AppConfig.minCoinsRedemption
         ? Money(appState.appliedCoins * 100)
         : Money.zero;
+    final couponDiscount = isLive ? Money.zero : coupon.discount;
     final bill = computeBill(
       itemTotal: Money.rupees(totalRupees),
       cfg: defaultPricingConfig(),
-      couponDiscount: coupon.discount,
+      couponDiscount: couponDiscount,
       coinDiscount: coinDiscount,
     );
     final quote = appState.quote;
