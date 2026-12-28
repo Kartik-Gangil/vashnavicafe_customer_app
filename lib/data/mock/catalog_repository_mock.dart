@@ -133,7 +133,7 @@ class CatalogRepositoryMock implements CatalogRepository {
       ],
       offers: [
         Coupon(id: 'offer1', title: 'FLAT 20% OFF', subtitle: 'On orders above ₹199', code: 'VAISH20', color: '#FFE4D2', emoji: '🥘'),
-        Coupon(id: 'offer2', title: 'FREE DELIVERY', subtitle: 'On orders above ₹199', code: 'FREE99', color: '#DDF6E7', emoji: '🛵'),
+        Coupon(id: 'offer2', title: 'FREE DELIVERY', subtitle: 'On orders above ₹299', code: 'FREE99', color: '#DDF6E7', emoji: '🛵'),
         Coupon(id: 'offer3', title: '₹50 OFF', subtitle: 'On first order', code: 'WELCOME50', color: '#FFE3E8', emoji: '🎁'),
       ],
     );

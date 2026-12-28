@@ -165,7 +165,15 @@ class _PermissionNotificationsRouteState extends ConsumerState<PermissionNotific
       context.go('/login');
       return;
     }
-    final session = Session(phone: draft.phone, name: draft.name ?? '', email: draft.email);
+    final existing = ref.read(appStateProvider).session;
+    final session = Session(
+      id: existing?.id,
+      phone: draft.phone,
+      name: draft.name ?? existing?.name ?? '',
+      email: draft.email ?? existing?.email,
+      dob: existing?.dob,
+      gender: existing?.gender,
+    );
     ref.read(appStateProvider.notifier).setSession(session);
     ref.read(appStateProvider.notifier).setRegistrationDraft(null);
     context.go('/home');
