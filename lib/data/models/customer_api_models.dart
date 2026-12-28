@@ -1132,6 +1132,7 @@ class OrderDeliveryDto {
   const OrderDeliveryDto({
     required this.id,
     required this.status,
+    this.deliveryOtp,
     this.estimatedMinutes,
     this.assignedAt,
     this.pickedUpAt,
@@ -1142,6 +1143,7 @@ class OrderDeliveryDto {
 
   final String id;
   final ApiDeliveryStatus status;
+  final String? deliveryOtp;
   final int? estimatedMinutes;
   final DateTime? assignedAt;
   final DateTime? pickedUpAt;
@@ -1149,11 +1151,29 @@ class OrderDeliveryDto {
   final DateTime? deliveredAt;
   final OrderRiderDto? rider;
 
+  bool get hasVisibleOtp {
+    final otp = deliveryOtp?.trim();
+    if (otp == null || otp.isEmpty) return false;
+    switch (status) {
+      case ApiDeliveryStatus.assigned:
+      case ApiDeliveryStatus.accepted:
+      case ApiDeliveryStatus.pickedUp:
+      case ApiDeliveryStatus.outForDelivery:
+        return true;
+      case ApiDeliveryStatus.unassigned:
+      case ApiDeliveryStatus.delivered:
+      case ApiDeliveryStatus.failed:
+      case ApiDeliveryStatus.cancelled:
+        return false;
+    }
+  }
+
   factory OrderDeliveryDto.fromJson(Map<String, dynamic> json) {
     final rawRider = json['rider'];
     return OrderDeliveryDto(
       id: (json['id'] as String?) ?? '',
       status: ApiDeliveryStatus.fromApi(json['status'] as String?),
+      deliveryOtp: json['deliveryOtp'] as String?,
       estimatedMinutes: (json['estimatedMinutes'] as num?)?.toInt(),
       assignedAt: json['assignedAt'] != null
           ? DateTime.tryParse(json['assignedAt'].toString())
