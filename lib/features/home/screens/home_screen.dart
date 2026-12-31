@@ -206,7 +206,7 @@ class _HomeRouteState extends ConsumerState<HomeRoute> {
                             alignment: Alignment.center,
                             children: [
                               const Icon(Icons.notifications_none_rounded, size: 22, color: AppColors.textPrimary),
-                              if (!appState.notificationsRead)
+                              if (appState.notificationsEnabled && appState.unreadNotificationCount > 0)
                                 Positioned(
                                   top: 8,
                                   right: 9,

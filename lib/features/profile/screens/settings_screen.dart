@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:permission_handler/permission_handler.dart';
+import 'package:customer_app/state/providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/strings/app_strings.dart';
@@ -15,12 +17,12 @@ class SettingsRoute extends ConsumerStatefulWidget {
 
 class _SettingsRouteState extends ConsumerState<SettingsRoute> {
   String _language = 'English';
-  bool _notificationsEnabled = true;
   bool _locationEnabled = true;
   String _cacheSize = '12.5 MB';
 
   @override
   Widget build(BuildContext context) {
+    final notificationsEnabled = ref.watch(appStateProvider).notificationsEnabled;
     return AppScaffold(
       title: AppStrings.settings,
       showBack: true,
@@ -51,8 +53,33 @@ class _SettingsRouteState extends ConsumerState<SettingsRoute> {
                 _SettingsItem(
                   icon: Icons.notifications_none_rounded,
                   label: 'Notifications',
-                  trailingText: _notificationsEnabled ? 'Manage' : 'Off',
-                  onTap: () => setState(() => _notificationsEnabled = !_notificationsEnabled),
+                  trailingText: notificationsEnabled ? 'On' : 'Off',
+                  onTap: () async {
+                    final next = !notificationsEnabled;
+                    if (next) {
+                      try {
+                        final status = await Permission.notification.request();
+                        if (!status.isGranted && !status.isProvisional) {
+                          if (context.mounted) {
+                            showAppSnackBar(
+                              context,
+                              message: 'Please allow notifications in device settings',
+                            );
+                          }
+                          return;
+                        }
+                      } catch (_) {
+                        // Allow preference toggle on platforms without runtime permissions.
+                      }
+                    }
+                    await ref.read(appStateProvider.notifier).setNotificationsEnabled(next);
+                    if (context.mounted) {
+                      showAppSnackBar(
+                        context,
+                        message: next ? 'Notifications turned on' : 'Notifications turned off',
+                      );
+                    }
+                  },
                 ),
                 _SettingsItem(
                   icon: Icons.location_on_outlined,
