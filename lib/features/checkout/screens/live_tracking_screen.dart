@@ -8,6 +8,7 @@ import 'package:customer_app/core/theme/app_tokens.dart';
 import 'package:customer_app/data/models/order.dart';
 import 'package:customer_app/shared/widgets/app_scaffold.dart';
 import 'package:customer_app/shared/widgets/app_snack_bar.dart';
+import 'package:customer_app/shared/widgets/delivery_otp_card.dart';
 import 'package:customer_app/state/providers.dart';
 
 class LiveTrackingRoute extends ConsumerStatefulWidget {
@@ -235,6 +236,10 @@ class _LiveTrackingRouteState extends ConsumerState<LiveTrackingRoute> {
                     color: AppColors.textSecondary,
                   ),
                 ),
+                if (del?.hasVisibleOtp == true) ...[
+                  const SizedBox(height: 14),
+                  DeliveryOtpCard(delivery: del!),
+                ],
                 const SizedBox(height: 16),
                 Row(
                   children: [

@@ -9,6 +9,7 @@ import 'package:customer_app/data/models/order.dart';
 import 'package:customer_app/shared/widgets/app_scaffold.dart';
 import 'package:customer_app/shared/widgets/app_segmented_control.dart';
 import 'package:customer_app/shared/widgets/empty_state.dart';
+import 'package:customer_app/shared/widgets/delivery_otp_card.dart';
 import 'package:customer_app/shared/widgets/food_image.dart';
 import 'package:customer_app/shared/widgets/status_chip.dart';
 import 'package:customer_app/state/app_state.dart';
@@ -208,8 +209,22 @@ class _OrdersRouteState extends ConsumerState<OrdersRoute> {
                                             ),
                                           ),
                                           const SizedBox(height: 6),
-                                          StatusChip(
-                                            status: _statusLabel(order.status),
+                                          Wrap(
+                                            spacing: 8,
+                                            runSpacing: 4,
+                                            crossAxisAlignment:
+                                                WrapCrossAlignment.center,
+                                            children: [
+                                              StatusChip(
+                                                status:
+                                                    _statusLabel(order.status),
+                                              ),
+                                              if (order.delivery?.hasVisibleOtp ==
+                                                  true)
+                                                DeliveryOtpBadge(
+                                                  delivery: order.delivery!,
+                                                ),
+                                            ],
                                           ),
                                         ],
                                       ),

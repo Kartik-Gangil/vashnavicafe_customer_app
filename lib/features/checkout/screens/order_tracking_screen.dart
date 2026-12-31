@@ -12,6 +12,7 @@ import 'package:customer_app/shared/widgets/app_button.dart';
 import 'package:customer_app/shared/widgets/app_scaffold.dart';
 import 'package:customer_app/shared/widgets/app_snack_bar.dart';
 import 'package:customer_app/shared/widgets/confirm_dialog.dart';
+import 'package:customer_app/shared/widgets/delivery_otp_card.dart';
 import 'package:customer_app/shared/widgets/error_state.dart';
 import 'package:customer_app/shared/widgets/route_loading.dart';
 import 'package:customer_app/state/providers.dart';
@@ -296,6 +297,10 @@ class _OrderTrackingRouteState extends ConsumerState<OrderTrackingRoute> {
                   ),
                 ],
               ),
+              if (del?.hasVisibleOtp == true) ...[
+                const SizedBox(height: 16),
+                DeliveryOtpCard(delivery: del!),
+              ],
               const SizedBox(height: 22),
               ...List.generate(steps.length, (i) {
                 final s = steps[i];
