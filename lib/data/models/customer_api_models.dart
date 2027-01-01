@@ -1064,6 +1064,7 @@ class OrderPaymentDto {
     required this.provider,
     required this.status,
     required this.amount,
+    this.providerOrderId,
     this.paidAt,
   });
 
@@ -1072,15 +1073,25 @@ class OrderPaymentDto {
   final ApiPaymentProvider provider;
   final ApiPaymentStatus status;
   final double amount;
+  final String? providerOrderId;
   final DateTime? paidAt;
 
   factory OrderPaymentDto.fromJson(Map<String, dynamic> json) {
+    final rawProviderOrderId = json['providerOrderId'] ??
+        json['razorpayOrderId'] ??
+        json['gatewayOrderId'] ??
+        json['externalOrderId'];
+    final providerOrderId =
+        rawProviderOrderId is String && rawProviderOrderId.trim().isNotEmpty
+            ? rawProviderOrderId.trim()
+            : null;
     return OrderPaymentDto(
       id: (json['id'] as String?) ?? '',
       mode: (json['mode'] as String?) ?? 'CASH',
       provider: ApiPaymentProvider.fromApi(json['provider'] as String?),
       status: ApiPaymentStatus.fromApi(json['status'] as String?),
       amount: (json['amount'] as num?)?.toDouble() ?? 0,
+      providerOrderId: providerOrderId,
       paidAt: json['paidAt'] != null
           ? DateTime.tryParse(json['paidAt'].toString())
           : null,

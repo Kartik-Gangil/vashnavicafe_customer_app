@@ -306,13 +306,13 @@ class AppStateNotifier extends StateNotifier<AppState> {
     }
   }
 
-  void setSession(Session? value) {
+  void setSession(Session? value, {bool syncRemote = true}) {
     state = state.copyWith(session: value, clearSession: value == null);
     if (value == null) {
       unawaited(_storage.clearSession());
     } else {
       unawaited(_storage.saveSession(jsonEncode(value.toJson())));
-      if (_config.isLiveApiEnabled) {
+      if (syncRemote && _config.isLiveApiEnabled) {
         unawaited(_syncAuthenticatedData());
       }
     }
@@ -627,6 +627,10 @@ class AppStateNotifier extends StateNotifier<AppState> {
         name: name.trim(),
         email: cleanedEmail,
         clearEmail: cleanedEmail == null,
+        dob: cleanedDob,
+        clearDob: clearDob,
+        gender: cleanedGender,
+        clearGender: clearGender,
       );
       if (updated != null) {
         final merged = updated.copyWith(
@@ -635,7 +639,8 @@ class AppStateNotifier extends StateNotifier<AppState> {
           gender: clearGender ? null : (cleanedGender ?? existing?.gender),
           clearGender: clearGender,
         );
-        setSession(merged);
+        await _storage.saveSession(jsonEncode(merged.toJson()));
+        setSession(merged, syncRemote: false);
         return merged;
       }
     }
@@ -647,7 +652,8 @@ class AppStateNotifier extends StateNotifier<AppState> {
       dob: clearDob ? null : (cleanedDob ?? existing?.dob),
       gender: clearGender ? null : (cleanedGender ?? existing?.gender),
     );
-    setSession(local);
+    await _storage.saveSession(jsonEncode(local.toJson()));
+    setSession(local, syncRemote: false);
     return local;
   }
 

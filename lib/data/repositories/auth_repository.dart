@@ -10,6 +10,10 @@ abstract class AuthRepository {
     String? name,
     String? email,
     bool clearEmail = false,
+    String? dob,
+    bool clearDob = false,
+    String? gender,
+    bool clearGender = false,
   });
   Future<void> logout();
   Future<bool> registerPushTokenIfAvailable({String locale = 'en-IN'});
