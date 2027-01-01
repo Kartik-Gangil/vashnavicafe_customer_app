@@ -50,6 +50,10 @@ class AuthRepositoryMock implements AuthRepository {
     String? name,
     String? email,
     bool clearEmail = false,
+    String? dob,
+    bool clearDob = false,
+    String? gender,
+    bool clearGender = false,
   }) async {
     final existing = await getSession();
     if (existing == null) return null;
@@ -57,6 +61,10 @@ class AuthRepositoryMock implements AuthRepository {
       name: name,
       email: email,
       clearEmail: clearEmail,
+      dob: dob,
+      clearDob: clearDob,
+      gender: gender,
+      clearGender: clearGender,
     );
     await saveSession(updated);
     return updated;

@@ -77,6 +77,10 @@ class AuthRepositoryImpl implements AuthRepository {
     String? name,
     String? email,
     bool clearEmail = false,
+    String? dob,
+    bool clearDob = false,
+    String? gender,
+    bool clearGender = false,
   }) async {
     try {
       final dto = await apiClient.updateProfile(
@@ -89,8 +93,8 @@ class AuthRepositoryImpl implements AuthRepository {
       final existing = await getSession();
       final session = Session.fromApiProfile(
         dto,
-        dob: existing?.dob,
-        gender: existing?.gender,
+        dob: clearDob ? null : (dob ?? existing?.dob),
+        gender: clearGender ? null : (gender ?? existing?.gender),
       );
       await saveSession(session);
       return session;
