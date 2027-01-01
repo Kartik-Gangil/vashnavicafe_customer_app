@@ -13,6 +13,10 @@ class AppConfig {
       'RESTAURANT_USERNAME',
       defaultValue: 'hdhhou8',
     ),
+    this.razorpayKeyId = const String.fromEnvironment(
+      'RAZORPAY_KEY_ID',
+      defaultValue: '',
+    ),
     this.useLiveApiOverride,
   });
 
@@ -20,6 +24,7 @@ class AppConfig {
   final String appVersion;
   final String apiBaseUrl;
   final String restaurantUsername;
+  final String razorpayKeyId;
   final bool? useLiveApiOverride;
 
   static const String placeholderBaseUrl = 'https://<your-vercel-domain>';
@@ -31,6 +36,9 @@ class AppConfig {
     final trimmed = apiBaseUrl.trim();
     return trimmed.isNotEmpty && !trimmed.contains('<your-vercel-domain>');
   }
+
+  /// True when a Razorpay public Key ID is supplied via --dart-define=RAZORPAY_KEY_ID=...
+  bool get isRazorpayConfigured => razorpayKeyId.trim().isNotEmpty;
 
   // Fees (D-06)
   static const Money packagingFee = Money(1000); // ₹10

@@ -6,6 +6,7 @@ import 'package:customer_app/core/config/app_config.dart';
 import 'package:customer_app/core/money/money.dart';
 import 'package:customer_app/core/network/customer_api_exception.dart';
 import 'package:customer_app/core/routing/route_paths.dart';
+import 'package:customer_app/core/services/razorpay_payment_service.dart';
 import 'package:customer_app/core/strings/app_strings.dart';
 import 'package:customer_app/core/theme/app_tokens.dart';
 import 'package:customer_app/data/models/customer_api_models.dart';
@@ -25,7 +26,7 @@ class PaymentRoute extends ConsumerStatefulWidget {
 }
 
 class _PaymentRouteState extends ConsumerState<PaymentRoute> {
-  String _selectedId = 'gpay';
+  String _selectedId = 'upi';
   bool _moreExpanded = false;
   bool _placing = false;
   late String _idempotencyKey;
@@ -45,51 +46,43 @@ class _PaymentRouteState extends ConsumerState<PaymentRoute> {
     });
   }
 
-  static const _upiOptions = [
+  OnlinePaymentChannel? get _selectedOnlineChannel {
+    switch (_selectedId) {
+      case 'upi':
+        return OnlinePaymentChannel.upi;
+      case 'card':
+        return OnlinePaymentChannel.card;
+      case 'netbanking':
+        return OnlinePaymentChannel.netbanking;
+      default:
+        return null;
+    }
+  }
+
+  static const _onlineMethods = [
     (
-      id: 'gpay',
-      title: 'Google Pay',
-      sub: '•••• •••• 4321',
-      badge: 'G',
-      color: Color(0xFF4285F4),
-    ),
-    (
-      id: 'phonepe',
-      title: 'PhonePe',
-      sub: '•••• •••• 9876',
-      badge: 'Pe',
-      color: Color(0xFF5F259F),
-    ),
-    (
-      id: 'paytm',
-      title: 'Paytm',
-      sub: '•••• •••• 2468',
-      badge: 'Pay',
-      color: Color(0xFF00BAF2),
-    ),
-    (
-      id: 'bhim',
-      title: 'BHIM UPI',
-      sub: 'Pay with any UPI app',
+      id: 'upi',
+      section: 'UPI',
+      title: 'Pay via UPI',
+      sub: 'Google Pay, PhonePe, Paytm, BHIM & all UPI apps',
       badge: 'UPI',
       color: Color(0xFFEA580C),
     ),
-  ];
-
-  static const _cardOptions = [
     (
-      id: 'hdfc',
-      title: 'HDFC Bank Credit Card',
-      sub: '•••• •••• •••• 4567',
-      badge: 'VISA',
+      id: 'card',
+      section: 'Cards',
+      title: 'Credit / Debit Card',
+      sub: 'Visa, Mastercard, RuPay & Maestro',
+      badge: 'CARD',
       color: Color(0xFF1D4ED8),
     ),
     (
-      id: 'icici',
-      title: 'ICICI Bank Debit Card',
-      sub: '•••• •••• •••• 7890',
-      badge: 'MC',
-      color: Color(0xFFDC2626),
+      id: 'netbanking',
+      section: 'Netbanking',
+      title: 'Internet Banking',
+      sub: 'HDFC, ICICI, SBI, Axis & 50+ Indian banks',
+      badge: 'BANK',
+      color: Color(0xFF0F766E),
     ),
   ];
 
@@ -97,7 +90,8 @@ class _PaymentRouteState extends ConsumerState<PaymentRoute> {
   Widget build(BuildContext context) {
     final appState = ref.watch(appStateProvider);
     final coupon = ref.watch(couponProvider);
-    final isLive = ref.watch(appConfigProvider).isLiveApiEnabled;
+    final config = ref.watch(appConfigProvider);
+    final isLive = config.isLiveApiEnabled;
     final cart = appState.cart;
     final totalRupees = cart.fold(0, (sum, e) => sum + e.lineTotal);
     final coinDiscount = !isLive && appState.appliedCoins >= AppConfig.minCoinsRedemption
@@ -112,12 +106,11 @@ class _PaymentRouteState extends ConsumerState<PaymentRoute> {
       includeDelivery: appState.orderType == ApiOrderType.delivery,
     );
     final quote = appState.quote;
-    final toPayRupees = quote != null
-        ? quote.grandTotal.round()
-        : (bill.toPay.paise < 0 ? 0 : (bill.toPay.paise ~/ 100));
-    final amountDisplay = quote != null
-        ? Money((quote.grandTotal * 100).round()).format()
-        : Money.rupees(toPayRupees).format();
+    final toPayPaise = quote != null
+        ? (quote.grandTotal * 100).round()
+        : (bill.toPay.paise < 0 ? 0 : bill.toPay.paise);
+    final toPayRupees = (toPayPaise / 100).round();
+    final amountDisplay = Money(toPayPaise).format();
 
     return AppScaffold(
       title: AppStrings.payment,
@@ -135,7 +128,7 @@ class _PaymentRouteState extends ConsumerState<PaymentRoute> {
               text: _selectedId == 'cod'
                   ? 'Place Order $amountDisplay'
                   : 'Pay $amountDisplay',
-              onPressed: () => _placeOrder(toPayRupees),
+              onPressed: () => _placeOrder(toPayRupees, toPayPaise),
               loading: _placing,
             ),
             const SizedBox(height: 8),
@@ -145,7 +138,7 @@ class _PaymentRouteState extends ConsumerState<PaymentRoute> {
                 Icon(Icons.lock_rounded, size: 13, color: AppColors.success),
                 SizedBox(width: 5),
                 Text(
-                  'Secure Payment',
+                  'Secured by Razorpay',
                   style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w600,
@@ -191,28 +184,58 @@ class _PaymentRouteState extends ConsumerState<PaymentRoute> {
                 ],
               ),
             ),
+            if (!config.isRazorpayConfigured) ...[
+              const SizedBox(height: 12),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                decoration: BoxDecoration(
+                  color: AppColors.primaryTint,
+                  borderRadius: BorderRadius.circular(AppRadius.md),
+                  border: Border.all(color: AppColors.primary.withValues(alpha: 0.25)),
+                ),
+                child: const Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(Icons.info_outline_rounded, size: 18, color: AppColors.primary),
+                    SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        'Online payment key is not configured yet. Pass RAZORPAY_KEY_ID at build time or choose Cash on Delivery.',
+                        style: TextStyle(fontSize: 12, color: AppColors.textPrimary),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
             const SizedBox(height: 20),
-            const Text(
-              'UPI',
-              style: TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.w700,
-                color: AppColors.textPrimary,
-              ),
-            ),
-            const SizedBox(height: 8),
-            Container(
-              decoration: BoxDecoration(
-                color: AppColors.background,
-                borderRadius: BorderRadius.circular(AppRadius.md),
-                border: Border.all(color: AppColors.border),
-              ),
-              child: Column(
-                children: _upiOptions.map((opt) {
-                  final isLast = opt.id == _upiOptions.last.id;
-                  return Column(
-                    children: [
-                      _MethodRow(
+            ..._onlineMethods.map(
+              (opt) => Padding(
+                padding: const EdgeInsets.only(bottom: 16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      opt.section,
+                      style: const TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.textPrimary,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Container(
+                      decoration: BoxDecoration(
+                        color: AppColors.background,
+                        borderRadius: BorderRadius.circular(AppRadius.md),
+                        border: Border.all(
+                          color: _selectedId == opt.id
+                              ? AppColors.primary
+                              : AppColors.border,
+                        ),
+                      ),
+                      child: _MethodRow(
                         title: opt.title,
                         subtitle: opt.sub,
                         badgeText: opt.badge,
@@ -220,85 +243,11 @@ class _PaymentRouteState extends ConsumerState<PaymentRoute> {
                         selected: _selectedId == opt.id,
                         onTap: () => setState(() => _selectedId = opt.id),
                       ),
-                      if (!isLast)
-                        const Divider(height: 1, color: AppColors.border),
-                    ],
-                  );
-                }).toList(),
+                    ),
+                  ],
+                ),
               ),
             ),
-            const SizedBox(height: 20),
-            const Text(
-              'Cards',
-              style: TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.w700,
-                color: AppColors.textPrimary,
-              ),
-            ),
-            const SizedBox(height: 8),
-            Container(
-              decoration: BoxDecoration(
-                color: AppColors.background,
-                borderRadius: BorderRadius.circular(AppRadius.md),
-                border: Border.all(color: AppColors.border),
-              ),
-              child: Column(
-                children: [
-                  ..._cardOptions.map(
-                    (opt) => Column(
-                      children: [
-                        _MethodRow(
-                          title: opt.title,
-                          subtitle: opt.sub,
-                          badgeText: opt.badge,
-                          badgeColor: opt.color,
-                          selected: _selectedId == opt.id,
-                          onTap: () => setState(() => _selectedId = opt.id),
-                        ),
-                        const Divider(height: 1, color: AppColors.border),
-                      ],
-                    ),
-                  ),
-                  InkWell(
-                    onTap: () => showAppSnackBar(
-                      context,
-                      message: 'Add New Card sheet coming soon',
-                    ),
-                    child: const Padding(
-                      padding:
-                          EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-                      child: Row(
-                        children: [
-                          Icon(
-                            Icons.add_rounded,
-                            size: 18,
-                            color: AppColors.textPrimary,
-                          ),
-                          SizedBox(width: 10),
-                          Expanded(
-                            child: Text(
-                              'Add New Card',
-                              style: TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w600,
-                                color: AppColors.textPrimary,
-                              ),
-                            ),
-                          ),
-                          Icon(
-                            Icons.add_rounded,
-                            size: 18,
-                            color: AppColors.textSecondary,
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 16),
             InkWell(
               onTap: () => setState(() => _moreExpanded = !_moreExpanded),
               borderRadius: BorderRadius.circular(AppRadius.md),
@@ -337,7 +286,11 @@ class _PaymentRouteState extends ConsumerState<PaymentRoute> {
                 decoration: BoxDecoration(
                   color: AppColors.background,
                   borderRadius: BorderRadius.circular(AppRadius.md),
-                  border: Border.all(color: AppColors.border),
+                  border: Border.all(
+                    color: _selectedId == 'cod'
+                        ? AppColors.primary
+                        : AppColors.border,
+                  ),
                 ),
                 child: _MethodRow(
                   title: AppStrings.cashOnDelivery,
@@ -356,8 +309,9 @@ class _PaymentRouteState extends ConsumerState<PaymentRoute> {
     );
   }
 
-  Future<void> _placeOrder(int finalTotalRupees) async {
+  Future<void> _placeOrder(int finalTotalRupees, int amountPaise) async {
     final appState = ref.read(appStateProvider);
+    final config = ref.read(appConfigProvider);
     if (appState.cart.isEmpty) {
       await showDialog<void>(
         context: context,
@@ -370,8 +324,17 @@ class _PaymentRouteState extends ConsumerState<PaymentRoute> {
       return;
     }
 
+    final onlineChannel = _selectedOnlineChannel;
     final paymentMethod =
-        _selectedId == 'cod' ? ApiPaymentMethod.cod : ApiPaymentMethod.online;
+        onlineChannel == null ? ApiPaymentMethod.cod : ApiPaymentMethod.online;
+
+    if (onlineChannel != null && !config.isRazorpayConfigured) {
+      showAppSnackBar(
+        context,
+        message: 'Online payment is not configured yet. Please select Cash on Delivery.',
+      );
+      return;
+    }
 
     setState(() => _placing = true);
     try {
@@ -382,12 +345,51 @@ class _PaymentRouteState extends ConsumerState<PaymentRoute> {
                 idempotencyKey: _idempotencyKey,
                 fallbackFinalTotalRupees: finalTotalRupees,
               );
-      ref.read(couponProvider.notifier).clear();
       if (!mounted) return;
       if (order == null) {
         setState(() => _placing = false);
         return;
       }
+
+      if (onlineChannel != null) {
+        final session = ref.read(appStateProvider).session;
+        final razorpayOrderId = order.payments.isNotEmpty
+            ? order.payments.first.providerOrderId
+            : null;
+        final authoritativeTotal = order.grandTotal ?? order.total.toDouble();
+        final checkoutPaise = authoritativeTotal > 0
+            ? (authoritativeTotal * 100).round()
+            : amountPaise;
+
+        final result =
+            await ref.read(razorpayPaymentServiceProvider).openCheckout(
+                  keyId: config.razorpayKeyId,
+                  amountPaise: checkoutPaise,
+                  channel: onlineChannel,
+                  merchantName: 'Vashnavi Cafe',
+                  description: 'Order ${order.displayCode}',
+                  orderId: razorpayOrderId,
+                  customerName: session?.name,
+                  customerPhone: session?.phone,
+                  customerEmail: session?.email,
+                );
+
+        if (!mounted) return;
+        if (!result.isSuccess) {
+          setState(() => _placing = false);
+          showAppSnackBar(
+            context,
+            message: result.message ?? 'Payment was not completed.',
+          );
+          return;
+        }
+        showAppSnackBar(
+          context,
+          message: 'Payment received — confirming your order.',
+        );
+      }
+
+      ref.read(couponProvider.notifier).clear();
       _idempotencyKey = const Uuid().v4();
       context.go(Paths.orderConfirmationPath(order.id));
     } on CustomerApiException catch (e) {
@@ -428,8 +430,8 @@ class _MethodRow extends StatelessWidget {
         child: Row(
           children: [
             Container(
-              width: 34,
-              height: 26,
+              width: 42,
+              height: 28,
               decoration: BoxDecoration(
                 color: badgeColor.withValues(alpha: 0.12),
                 borderRadius: BorderRadius.circular(6),
