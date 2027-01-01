@@ -169,11 +169,14 @@ class _PermissionNotificationsRouteState extends ConsumerState<PermissionNotific
     final existing = ref.read(appStateProvider).session;
     final session = Session(
       id: existing?.id,
-      phone: draft.phone,
-      name: draft.name ?? existing?.name ?? '',
-      email: draft.email ?? existing?.email,
+      phone: draft.phone.isNotEmpty ? draft.phone : (existing?.phone ?? ''),
+      name: (draft.name?.trim().isNotEmpty ?? false)
+          ? draft.name!.trim()
+          : (existing?.name ?? ''),
+      email: draft.email,
       dob: existing?.dob,
       gender: existing?.gender,
+      isActive: existing?.isActive ?? true,
     );
     ref.read(appStateProvider.notifier).setSession(session);
     ref.read(appStateProvider.notifier).setRegistrationDraft(null);

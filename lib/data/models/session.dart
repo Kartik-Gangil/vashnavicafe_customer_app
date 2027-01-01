@@ -26,7 +26,9 @@ class Session {
     String? email,
     bool clearEmail = false,
     String? dob,
+    bool clearDob = false,
     String? gender,
+    bool clearGender = false,
     bool? isActive,
   }) {
     return Session(
@@ -34,8 +36,8 @@ class Session {
       phone: phone ?? this.phone,
       name: name ?? this.name,
       email: clearEmail ? null : (email ?? this.email),
-      dob: dob ?? this.dob,
-      gender: gender ?? this.gender,
+      dob: clearDob ? null : (dob ?? this.dob),
+      gender: clearGender ? null : (gender ?? this.gender),
       isActive: isActive ?? this.isActive,
     );
   }

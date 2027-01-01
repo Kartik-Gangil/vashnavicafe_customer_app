@@ -1,9 +1,11 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:customer_app/core/network/customer_api_exception.dart';
 import 'package:customer_app/core/strings/app_strings.dart';
 import 'package:customer_app/core/theme/app_tokens.dart';
+import 'package:customer_app/data/models/session.dart';
 import 'package:customer_app/shared/widgets/app_button.dart';
 import 'package:customer_app/shared/widgets/app_scaffold.dart';
 import 'package:customer_app/shared/widgets/app_snack_bar.dart';
@@ -22,21 +24,44 @@ class _EditProfileRouteState extends ConsumerState<EditProfileRoute> {
   final _phoneController = TextEditingController();
   final _emailController = TextEditingController();
   final _dobController = TextEditingController();
-  String _gender = 'Male';
+  String? _gender;
   String _error = '';
   bool _saving = false;
 
+  bool _nameDirty = false;
+  bool _emailDirty = false;
+  bool _dobDirty = false;
+  bool _genderDirty = false;
+
   static const _genders = ['Male', 'Female', 'Other'];
+
+  void _syncFromSession(Session? session, {bool initial = false}) {
+    if (session == null) return;
+    if (initial || !_nameDirty) {
+      _nameController.text = session.name.trim();
+    }
+    _phoneController.text = session.phone.trim();
+    if (initial || !_emailDirty) {
+      _emailController.text = session.email?.trim() ?? '';
+    }
+    if (initial || !_dobDirty) {
+      _dobController.text = session.dob?.trim() ?? '';
+    }
+    if (initial || !_genderDirty) {
+      final g = session.gender?.trim();
+      _gender = (g != null && g.isNotEmpty) ? g : null;
+    }
+  }
 
   @override
   void initState() {
     super.initState();
-    final session = ref.read(appStateProvider).session;
-    _nameController.text = (session?.name.isNotEmpty ?? false) ? session!.name : 'Rahul Sharma';
-    _phoneController.text = (session?.phone.isNotEmpty ?? false) ? session!.phone : '9876543210';
-    _emailController.text = (session?.email?.isNotEmpty ?? false) ? session!.email! : 'rahul@gmail.com';
-    _dobController.text = session?.dob ?? '12 / 08 / 1998';
-    _gender = session?.gender ?? 'Male';
+    _syncFromSession(ref.read(appStateProvider).session, initial: true);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (ref.read(appConfigProvider).isLiveApiEnabled) {
+        unawaited(ref.read(appStateProvider.notifier).refreshProfile());
+      }
+    });
   }
 
   @override
@@ -57,6 +82,7 @@ class _EditProfileRouteState extends ConsumerState<EditProfileRoute> {
     );
     if (picked != null && mounted) {
       setState(() {
+        _dobDirty = true;
         _dobController.text =
             '${picked.day.toString().padLeft(2, '0')} / ${picked.month.toString().padLeft(2, '0')} / ${picked.year}';
       });
@@ -74,6 +100,7 @@ class _EditProfileRouteState extends ConsumerState<EditProfileRoute> {
       setState(() => _error = AppStrings.enterValidEmailAddress);
       return;
     }
+    final dob = _dobController.text.trim();
     setState(() {
       _saving = true;
       _error = '';
@@ -82,8 +109,10 @@ class _EditProfileRouteState extends ConsumerState<EditProfileRoute> {
       await ref.read(appStateProvider.notifier).updateCustomerProfile(
             name: name,
             email: email.isEmpty ? null : email,
-            dob: _dobController.text.trim(),
+            dob: dob.isEmpty ? null : dob,
+            clearDob: dob.isEmpty,
             gender: _gender,
+            clearGender: _gender == null,
           );
       if (!mounted) return;
       showAppSnackBar(context, message: 'Profile updated');
@@ -102,6 +131,14 @@ class _EditProfileRouteState extends ConsumerState<EditProfileRoute> {
 
   @override
   Widget build(BuildContext context) {
+    ref.listen<Session?>(
+      appStateProvider.select((s) => s.session),
+      (previous, next) {
+        if (!mounted || next == null) return;
+        setState(() => _syncFromSession(next));
+      },
+    );
+
     return AppScaffold(
       title: AppStrings.editProfile,
       showBack: true,
@@ -152,35 +189,59 @@ class _EditProfileRouteState extends ConsumerState<EditProfileRoute> {
             const SizedBox(height: 24),
             AppTextField(
               label: AppStrings.fullName,
+              hint: 'Enter your full name',
               controller: _nameController,
               errorText: _error.contains('name') ? _error : null,
-              onChanged: (_) => setState(() => _error = ''),
+              onChanged: (_) => setState(() {
+                _nameDirty = true;
+                _error = '';
+              }),
             ),
             const SizedBox(height: 14),
             AppTextField(
               label: 'Mobile Number',
+              hint: 'Not linked',
               controller: _phoneController,
               readOnly: true,
             ),
             const SizedBox(height: 14),
             AppTextField(
               label: 'Email Address',
+              hint: 'Add your email address (optional)',
               controller: _emailController,
               keyboardType: TextInputType.emailAddress,
               errorText: _error.contains('email') ? _error : null,
-              onChanged: (_) => setState(() => _error = ''),
+              onChanged: (_) => setState(() {
+                _emailDirty = true;
+                _error = '';
+              }),
             ),
             const SizedBox(height: 14),
             AppTextField(
-              label: 'Date of Birth',
+              label: 'Date of Birth (saved on this device)',
+              hint: 'DD / MM / YYYY',
               controller: _dobController,
-              suffixIcon: IconButton(
-                icon: const Icon(Icons.calendar_today_outlined, size: 18, color: AppColors.textSecondary),
-                onPressed: _pickDob,
+              onChanged: (_) => _dobDirty = true,
+              suffixIcon: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (_dobController.text.isNotEmpty)
+                    IconButton(
+                      icon: const Icon(Icons.clear_rounded, size: 18, color: AppColors.textSecondary),
+                      onPressed: () => setState(() {
+                        _dobDirty = true;
+                        _dobController.clear();
+                      }),
+                    ),
+                  IconButton(
+                    icon: const Icon(Icons.calendar_today_outlined, size: 18, color: AppColors.textSecondary),
+                    onPressed: _pickDob,
+                  ),
+                ],
               ),
             ),
             const SizedBox(height: 16),
-            const Text('Gender', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.textPrimary)),
+            const Text('Gender (saved on this device)', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.textPrimary)),
             const SizedBox(height: 8),
             Row(
               children: _genders.map((g) {
@@ -189,7 +250,10 @@ class _EditProfileRouteState extends ConsumerState<EditProfileRoute> {
                   child: Padding(
                     padding: EdgeInsets.only(right: g == _genders.last ? 0 : 10),
                     child: InkWell(
-                      onTap: () => setState(() => _gender = g),
+                      onTap: () => setState(() {
+                        _genderDirty = true;
+                        _gender = selected ? null : g;
+                      }),
                       borderRadius: BorderRadius.circular(AppRadius.md),
                       child: Container(
                         height: 40,

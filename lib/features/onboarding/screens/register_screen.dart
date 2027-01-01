@@ -70,20 +70,34 @@ class _RegisterRouteState extends ConsumerState<RegisterRoute> {
     });
     try {
       final config = ref.read(appConfigProvider);
+      final dob = _dobController.text.trim();
+      final draftPhone = ref.read(appStateProvider).registrationDraft?.phone ?? '';
       if (config.isLiveApiEnabled) {
-        await ref.read(authRepositoryProvider).updateProfile(
+        final saved = await ref.read(appStateProvider.notifier).updateCustomerProfile(
               name: name,
               email: email.isEmpty ? null : email,
-              clearEmail: email.isEmpty,
+              dob: dob.isEmpty ? null : dob,
+              clearDob: dob.isEmpty,
             );
+        ref.read(appStateProvider.notifier).setRegistrationDraft(RegistrationDraft(
+              phone: (saved?.phone.isNotEmpty ?? false) ? saved!.phone : draftPhone,
+              name: saved?.name ?? name,
+              email: saved?.email,
+            ));
       } else {
         await ref.read(authRepositoryProvider).saveProfile();
+        await ref.read(appStateProvider.notifier).updateCustomerProfile(
+              name: name,
+              email: email.isEmpty ? null : email,
+              dob: dob.isEmpty ? null : dob,
+              clearDob: dob.isEmpty,
+            );
+        ref.read(appStateProvider.notifier).setRegistrationDraft(RegistrationDraft(
+              phone: draftPhone,
+              name: name,
+              email: email.isEmpty ? null : email,
+            ));
       }
-      ref.read(appStateProvider.notifier).setRegistrationDraft(RegistrationDraft(
-            phone: ref.read(appStateProvider).registrationDraft?.phone ?? '',
-            name: name,
-            email: email.isEmpty ? null : email,
-          ));
       if (mounted) context.go('/permissions/location');
     } on CustomerApiException catch (e) {
       if (mounted) setState(() => _error = e.displayMessage);

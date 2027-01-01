@@ -60,8 +60,8 @@ class _SupportChatRouteState extends ConsumerState<SupportChatRoute> {
 
   @override
   Widget build(BuildContext context) {
-    final sessionName = ref.watch(appStateProvider).session?.name ?? 'Rahul';
-    final firstName = sessionName.trim().split(' ').first;
+    final rawName = ref.watch(appStateProvider).session?.name.trim() ?? '';
+    final firstName = rawName.isNotEmpty ? rawName.split(' ').first : 'there';
 
     return AppScaffold(
       title: 'Support',
