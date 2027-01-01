@@ -583,23 +583,27 @@ class AppStateNotifier extends StateNotifier<AppState> {
     return session;
   }
 
-  Future<void> refreshProfile() async {
+  Future<String?> refreshProfile() async {
     final repo = _authRepository;
-    if (repo == null || !_config.isLiveApiEnabled) return;
+    if (repo == null || !_config.isLiveApiEnabled) return null;
     try {
       final fresh = await repo.fetchProfile();
       if (fresh != null) {
         state = state.copyWith(session: fresh, clearLastApiError: true);
         _persist();
       }
+      return null;
     } on CustomerApiException catch (e) {
       if (e.isUnauthorized || e.isForbidden) {
         await logout();
-      } else {
-        state = state.copyWith(lastApiError: e.displayMessage);
+        return e.displayMessage;
       }
+      state = state.copyWith(lastApiError: e.displayMessage);
+      return e.displayMessage;
     } catch (_) {
-      // Preserve cached session if temporarily offline.
+      const message = 'Unable to refresh profile. Showing saved details.';
+      state = state.copyWith(lastApiError: message);
+      return message;
     }
   }
 
@@ -607,12 +611,17 @@ class AppStateNotifier extends StateNotifier<AppState> {
     required String name,
     String? email,
     String? dob,
+    bool clearDob = false,
     String? gender,
+    bool clearGender = false,
   }) async {
     final existing = state.session;
     final cleanedEmail = (email == null || email.trim().isEmpty)
         ? null
         : email.trim();
+    final cleanedDob = (dob == null || dob.trim().isEmpty) ? null : dob.trim();
+    final cleanedGender =
+        (gender == null || gender.trim().isEmpty) ? null : gender.trim();
     if (_config.isLiveApiEnabled && _authRepository != null) {
       final updated = await _authRepository.updateProfile(
         name: name.trim(),
@@ -621,8 +630,10 @@ class AppStateNotifier extends StateNotifier<AppState> {
       );
       if (updated != null) {
         final merged = updated.copyWith(
-          dob: dob ?? existing?.dob,
-          gender: gender ?? existing?.gender,
+          dob: clearDob ? null : (cleanedDob ?? existing?.dob),
+          clearDob: clearDob,
+          gender: clearGender ? null : (cleanedGender ?? existing?.gender),
+          clearGender: clearGender,
         );
         setSession(merged);
         return merged;
@@ -633,8 +644,8 @@ class AppStateNotifier extends StateNotifier<AppState> {
       phone: existing?.phone ?? state.registrationDraft?.phone ?? '',
       name: name.trim(),
       email: cleanedEmail,
-      dob: dob ?? existing?.dob,
-      gender: gender ?? existing?.gender,
+      dob: clearDob ? null : (cleanedDob ?? existing?.dob),
+      gender: clearGender ? null : (cleanedGender ?? existing?.gender),
     );
     setSession(local);
     return local;

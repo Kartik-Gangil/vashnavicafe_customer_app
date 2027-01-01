@@ -17,13 +17,27 @@ class ProfileRoute extends ConsumerStatefulWidget {
 }
 
 class _ProfileRouteState extends ConsumerState<ProfileRoute> {
+  String? _refreshError;
+  bool _refreshing = false;
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (ref.read(appConfigProvider).isLiveApiEnabled) {
-        unawaited(ref.read(appStateProvider.notifier).refreshProfile());
+        unawaited(_refresh());
       }
+    });
+  }
+
+  Future<void> _refresh() async {
+    if (!mounted) return;
+    setState(() => _refreshing = true);
+    final error = await ref.read(appStateProvider.notifier).refreshProfile();
+    if (!mounted) return;
+    setState(() {
+      _refreshing = false;
+      _refreshError = error;
     });
   }
 
@@ -32,9 +46,10 @@ class _ProfileRouteState extends ConsumerState<ProfileRoute> {
     final appState = ref.watch(appStateProvider);
     final session = appState.session;
     final coins = appState.rewardCoins;
-    final name = (session?.name.isNotEmpty ?? false) ? session!.name : 'Rahul Sharma';
-    final phone = (session?.phone.isNotEmpty ?? false) ? session!.phone : '9876543210';
-    final email = (session?.email?.isNotEmpty ?? false) ? session!.email! : 'rahul@gmail.com';
+    final hasName = session?.name.trim().isNotEmpty ?? false;
+    final name = hasName ? session!.name.trim() : 'Guest';
+    final phone = session?.phone.trim() ?? '';
+    final email = session?.email?.trim() ?? '';
 
     return AppScaffold(
       title: AppStrings.profile,
@@ -43,97 +58,133 @@ class _ProfileRouteState extends ConsumerState<ProfileRoute> {
         onPressed: () => context.push('/notifications'),
       ),
       child: ContentFrame(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Center(
-                child: Column(
-                  children: [
-                    Container(
-                      width: 82,
-                      height: 82,
-                      decoration: BoxDecoration(
-                        color: AppColors.primaryTint,
-                        shape: BoxShape.circle,
-                        border: Border.all(color: AppColors.primary.withValues(alpha: 0.3), width: 2),
-                      ),
-                      child: const Icon(Icons.person_rounded, color: AppColors.primary, size: 42),
+        child: RefreshIndicator(
+          onRefresh: _refresh,
+          color: AppColors.primary,
+          child: SingleChildScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (_refreshError != null) ...[
+                  Container(
+                    width: double.infinity,
+                    margin: const EdgeInsets.only(bottom: 12),
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                    decoration: BoxDecoration(
+                      color: AppColors.primaryTint,
+                      borderRadius: BorderRadius.circular(AppRadius.md),
+                      border: Border.all(color: AppColors.primary.withValues(alpha: 0.25)),
                     ),
-                    const SizedBox(height: 12),
-                    InkWell(
-                      onTap: () => context.push('/profile/edit'),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            name,
-                            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: AppColors.textPrimary),
+                    child: Row(
+                      children: [
+                        const Icon(Icons.wifi_off_rounded, size: 18, color: AppColors.primary),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            _refreshError!,
+                            style: const TextStyle(fontSize: 12, color: AppColors.textPrimary),
                           ),
-                          const SizedBox(width: 6),
-                          const Icon(Icons.edit_outlined, size: 16, color: AppColors.textSecondary),
-                        ],
-                      ),
+                        ),
+                        TextButton(
+                          onPressed: _refreshing ? null : _refresh,
+                          child: const Text('Retry'),
+                        ),
+                      ],
                     ),
-                    const SizedBox(height: 3),
-                    Text(phone, style: const TextStyle(fontSize: 12, color: AppColors.textSecondary)),
-                    Text(email, style: const TextStyle(fontSize: 12, color: AppColors.textSecondary)),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 18),
-              InkWell(
-                onTap: () => context.push('/rewards'),
-                borderRadius: BorderRadius.circular(AppRadius.md),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                  decoration: BoxDecoration(
-                    color: AppColors.coinBg,
-                    borderRadius: BorderRadius.circular(AppRadius.md),
-                    border: Border.all(color: AppColors.coinGold.withValues(alpha: 0.35)),
                   ),
-                  child: Row(
+                ],
+                Center(
+                  child: Column(
                     children: [
-                      const Icon(Icons.monetization_on_rounded, color: AppColors.coinGold, size: 28),
-                      const SizedBox(width: 12),
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text('$coins', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: AppColors.textPrimary)),
-                          const Text(AppStrings.myCoins, style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
-                        ],
+                      Container(
+                        width: 82,
+                        height: 82,
+                        decoration: BoxDecoration(
+                          color: AppColors.primaryTint,
+                          shape: BoxShape.circle,
+                          border: Border.all(color: AppColors.primary.withValues(alpha: 0.3), width: 2),
+                        ),
+                        child: const Icon(Icons.person_rounded, color: AppColors.primary, size: 42),
                       ),
-                      const Spacer(),
-                      const Icon(Icons.chevron_right_rounded, color: AppColors.textSecondary),
+                      const SizedBox(height: 12),
+                      InkWell(
+                        onTap: () => context.push('/profile/edit'),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              name,
+                              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: AppColors.textPrimary),
+                            ),
+                            const SizedBox(width: 6),
+                            const Icon(Icons.edit_outlined, size: 16, color: AppColors.textSecondary),
+                          ],
+                        ),
+                      ),
+                      if (phone.isNotEmpty) ...[
+                        const SizedBox(height: 3),
+                        Text(phone, style: const TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+                      ],
+                      if (email.isNotEmpty)
+                        Text(email, style: const TextStyle(fontSize: 12, color: AppColors.textSecondary)),
                     ],
                   ),
                 ),
-              ),
-              const SizedBox(height: 22),
-              const Text('My Account', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
-              const SizedBox(height: 8),
-              _MenuCard(
-                items: [
-                  (icon: Icons.person_outline_rounded, label: 'Personal Information', onTap: () => context.push('/profile/edit')),
-                  (icon: Icons.location_on_outlined, label: 'Addresses', onTap: () => context.push(Paths.checkoutAddress)),
-                  (icon: Icons.account_balance_wallet_outlined, label: 'Payment Methods', onTap: () => context.push(Paths.checkoutPayment)),
-                  (icon: Icons.credit_card_outlined, label: 'Saved Cards', onTap: () => context.push(Paths.checkoutPayment)),
-                  (icon: Icons.favorite_border_rounded, label: 'My Favorites', onTap: () => context.push(Paths.favorites)),
-                ],
-              ),
-              const SizedBox(height: 20),
-              const Text('Support & More', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
-              const SizedBox(height: 8),
-              _MenuCard(
-                items: [
-                  (icon: Icons.headset_mic_outlined, label: 'Support', onTap: () => context.push('/support')),
-                  (icon: Icons.help_outline_rounded, label: 'FAQ', onTap: () => context.push('/faq')),
-                  (icon: Icons.info_outline_rounded, label: 'About Us', onTap: () => context.push('/about')),
-                  (icon: Icons.settings_outlined, label: 'Settings', onTap: () => context.push('/settings')),
-                ],
-              ),
-            ],
+                const SizedBox(height: 18),
+                InkWell(
+                  onTap: () => context.push('/rewards'),
+                  borderRadius: BorderRadius.circular(AppRadius.md),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                    decoration: BoxDecoration(
+                      color: AppColors.coinBg,
+                      borderRadius: BorderRadius.circular(AppRadius.md),
+                      border: Border.all(color: AppColors.coinGold.withValues(alpha: 0.35)),
+                    ),
+                    child: Row(
+                      children: [
+                        const Icon(Icons.monetization_on_rounded, color: AppColors.coinGold, size: 28),
+                        const SizedBox(width: 12),
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text('$coins', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: AppColors.textPrimary)),
+                            const Text(AppStrings.myCoins, style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+                          ],
+                        ),
+                        const Spacer(),
+                        const Icon(Icons.chevron_right_rounded, color: AppColors.textSecondary),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 22),
+                const Text('My Account', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
+                const SizedBox(height: 8),
+                _MenuCard(
+                  items: [
+                    (icon: Icons.person_outline_rounded, label: 'Personal Information', onTap: () => context.push('/profile/edit')),
+                    (icon: Icons.location_on_outlined, label: 'Addresses', onTap: () => context.push(Paths.checkoutAddress)),
+                    (icon: Icons.account_balance_wallet_outlined, label: 'Payment Methods', onTap: () => context.push(Paths.checkoutPayment)),
+                    (icon: Icons.credit_card_outlined, label: 'Saved Cards', onTap: () => context.push(Paths.checkoutPayment)),
+                    (icon: Icons.favorite_border_rounded, label: 'My Favorites', onTap: () => context.push(Paths.favorites)),
+                  ],
+                ),
+                const SizedBox(height: 20),
+                const Text('Support & More', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
+                const SizedBox(height: 8),
+                _MenuCard(
+                  items: [
+                    (icon: Icons.headset_mic_outlined, label: 'Support', onTap: () => context.push('/support')),
+                    (icon: Icons.help_outline_rounded, label: 'FAQ', onTap: () => context.push('/faq')),
+                    (icon: Icons.info_outline_rounded, label: 'About Us', onTap: () => context.push('/about')),
+                    (icon: Icons.settings_outlined, label: 'Settings', onTap: () => context.push('/settings')),
+                  ],
+                ),
+              ],
+            ),
           ),
         ),
       ),

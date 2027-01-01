@@ -10,7 +10,7 @@ class VaishnaviCafeApp extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final router = ref.watch(goRouterProvider);
     return MaterialApp.router(
-      title: 'Vaishnavi Café',
+      title: 'Vashnavi Cafe',
       theme: buildLightTheme(),
       routerConfig: router,
       builder: (context, child) {
