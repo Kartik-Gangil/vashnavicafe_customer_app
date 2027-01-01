@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:customer_app/shared/widgets/skeleton_box.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:customer_app/core/config/app_config.dart';
@@ -171,7 +172,7 @@ class _CouponRouteState extends ConsumerState<CouponRoute> {
             )
           : null,
       child: _loading
-          ? const Center(child: CircularProgressIndicator(color: AppColors.primary))
+          ? const ContentFrame(child: ListSkeleton(itemCount: 4, imageSize: 52))
           : _error != null
               ? Center(child: ErrorState(message: _error!, onRetry: _load))
               : ContentFrame(

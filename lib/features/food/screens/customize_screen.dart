@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:customer_app/shared/widgets/skeleton_box.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:customer_app/core/money/money.dart';
@@ -219,7 +220,7 @@ class _CustomizeRouteState extends ConsumerState<CustomizeRoute> {
 
   @override
   Widget build(BuildContext context) {
-    if (_loading) return const RouteLoading();
+    if (_loading) return const RouteLoading(child: DetailSkeleton());
     if (_error != null || _item == null) {
       return AppScaffold(
         title: AppStrings.customizeYourOrder,

@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:customer_app/shared/widgets/skeleton_box.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
@@ -122,7 +123,7 @@ class _OrderTrackingRouteState extends ConsumerState<OrderTrackingRoute> {
 
   @override
   Widget build(BuildContext context) {
-    if (_loading) return const RouteLoading();
+    if (_loading) return const RouteLoading(child: OrderTrackingSkeleton());
     if (_error != null || _order == null) {
       return AppScaffold(
         title: AppStrings.orderTracking,

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:customer_app/shared/widgets/skeleton_box.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/theme/app_tokens.dart';
@@ -40,7 +41,7 @@ class _CategoriesRouteState extends ConsumerState<CategoriesRoute> {
       title: AppStrings.categories,
       showBack: true,
       child: _loading
-          ? const Center(child: CircularProgressIndicator(color: AppColors.primary))
+          ? const ContentFrame(child: CategoryGridSkeleton())
           : ContentFrame(
               child: GridView.builder(
                 padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),

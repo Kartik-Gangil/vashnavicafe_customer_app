@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:customer_app/shared/widgets/skeleton_box.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/theme/app_tokens.dart';
@@ -8,7 +9,6 @@ import '../../../core/routing/route_paths.dart';
 import '../../../shared/widgets/app_scaffold.dart';
 import '../../../shared/widgets/empty_state.dart';
 import '../../../shared/widgets/food_card.dart';
-import '../../../shared/widgets/route_loading.dart';
 import '../../../shared/widgets/app_snack_bar.dart';
 import '../../../state/providers.dart';
 import 'package:customer_app/data/models/cart_item.dart';
@@ -256,7 +256,7 @@ class _SearchRouteState extends ConsumerState<SearchRoute> {
                     ),
                   )
                 : _loading
-                    ? const Center(child: RouteLoading())
+                    ? const ListSkeleton(itemCount: 5)
                     : Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [

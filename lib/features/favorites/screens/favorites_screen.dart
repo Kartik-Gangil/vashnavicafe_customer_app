@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:customer_app/shared/widgets/skeleton_box.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import '../../../core/theme/app_tokens.dart';
 import '../../../core/strings/app_strings.dart';
 import '../../../core/responsive/responsive.dart';
 import '../../../core/routing/route_paths.dart';
@@ -49,7 +49,7 @@ class _FavoritesRouteState extends ConsumerState<FavoritesRoute> {
       rightLabel: favorites.isEmpty ? null : (_editMode ? 'Done' : 'Edit'),
       onRightTap: () => setState(() => _editMode = !_editMode),
       child: _loading
-          ? const Center(child: CircularProgressIndicator(color: AppColors.primary))
+          ? const ListSkeleton(itemCount: 5)
           : favorites.isEmpty
               ? EmptyState(
                   icon: Icons.favorite_border_rounded,
