@@ -78,7 +78,7 @@ class _LiveTrackingRouteState extends ConsumerState<LiveTrackingRoute> {
             ? 'Arriving in $etaMinutes mins'
             : 'Arriving in 5 mins';
 
-    final riderName = rider?.name ?? 'Rahul Kumar';
+    final riderName = rider?.name ?? 'Delivery Partner';
     final riderSub = rider != null
         ? [
             if (rider.vehicleType != null) rider.vehicleType!,
@@ -294,12 +294,14 @@ class _LiveTrackingRouteState extends ConsumerState<LiveTrackingRoute> {
                   children: [
                     Expanded(
                       child: OutlinedButton(
-                        onPressed: () => unawaited(
-                          _callRider(
-                            rider?.phone ?? '+919876543210',
-                            riderName,
-                          ),
-                        ),
+                        onPressed: (rider?.phone.isNotEmpty ?? false)
+                            ? () => unawaited(
+                                  _callRider(
+                                    rider!.phone,
+                                    riderName,
+                                  ),
+                                )
+                            : null,
                         style: OutlinedButton.styleFrom(
                           side: const BorderSide(color: AppColors.border),
                           shape: RoundedRectangleBorder(

@@ -415,7 +415,7 @@ class _OrderTrackingRouteState extends ConsumerState<OrderTrackingRoute> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  rider?.name ?? 'Rahul Kumar',
+                                  rider?.name ?? 'Delivery Partner',
                                   style: const TextStyle(
                                     fontSize: 14,
                                     fontWeight: FontWeight.w700,
@@ -454,11 +454,13 @@ class _OrderTrackingRouteState extends ConsumerState<OrderTrackingRoute> {
                         children: [
                           Expanded(
                             child: OutlinedButton(
-                              onPressed: () {
-                                final phone = rider?.phone ?? '+919876543210';
-                                final name = rider?.name ?? 'Rahul Kumar';
-                                unawaited(_callRider(phone, name));
-                              },
+                              onPressed: (rider?.phone.isNotEmpty ?? false)
+                                  ? () {
+                                      final phone = rider!.phone;
+                                      final name = rider.name;
+                                      unawaited(_callRider(phone, name));
+                                    }
+                                  : null,
                               style: OutlinedButton.styleFrom(
                                 side: const BorderSide(color: AppColors.border),
                                 shape: RoundedRectangleBorder(

@@ -23,7 +23,7 @@ class _SupportChatRouteState extends ConsumerState<SupportChatRoute> {
   final List<_ChatMsg> _messages = [
     const _ChatMsg(text: 'I have an issue with my order.', time: '08:12 PM', fromUser: true),
     const _ChatMsg(
-      text: 'Hello Rahul, we\'re sorry for the inconvenience. Please share your order ID.',
+      text: 'Hello, we\'re sorry for the inconvenience. Please share your order ID.',
       time: '08:13 PM',
       fromUser: false,
     ),

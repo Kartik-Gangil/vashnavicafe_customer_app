@@ -232,14 +232,14 @@ class _AddAddressRouteState extends ConsumerState<AddAddressRoute> {
               const SizedBox(height: 18),
               AppTextField(
                 label: 'Recipient Name (Optional)',
-                hint: 'Rahul Sharma',
+                hint: 'Recipient name',
                 controller: _nameController,
                 onChanged: (_) => setState(() => _error = ''),
               ),
               const SizedBox(height: 14),
               AppTextField(
                 label: 'Recipient Mobile Number (Optional)',
-                hint: '+919876543210',
+                hint: '+91 10-digit mobile number',
                 controller: _phoneController,
                 keyboardType: TextInputType.phone,
                 onChanged: (_) => setState(() => _error = ''),

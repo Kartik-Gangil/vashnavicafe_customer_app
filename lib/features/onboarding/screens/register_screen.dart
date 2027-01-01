@@ -144,7 +144,7 @@ class _RegisterRouteState extends ConsumerState<RegisterRoute> {
               const SizedBox(height: 32),
               AppTextField(
                 label: AppStrings.fullName,
-                hint: 'Rahul Sharma',
+                hint: 'Full name',
                 showLabel: false,
                 prefixIcon: const Icon(Icons.person_outline_rounded, size: 20, color: AppColors.textSecondary),
                 controller: _nameController,
@@ -154,7 +154,7 @@ class _RegisterRouteState extends ConsumerState<RegisterRoute> {
               const SizedBox(height: 16),
               AppTextField(
                 label: AppStrings.emailOptional,
-                hint: 'rahul@gmail.com (Optional)',
+                hint: 'Email address (Optional)',
                 showLabel: false,
                 keyboardType: TextInputType.emailAddress,
                 prefixIcon: const Icon(Icons.mail_outline_rounded, size: 20, color: AppColors.textSecondary),
