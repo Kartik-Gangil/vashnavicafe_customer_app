@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:customer_app/shared/widgets/skeleton_box.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:customer_app/core/money/money.dart';
 import '../../../core/theme/app_tokens.dart';
@@ -8,7 +9,6 @@ import '../../../shared/widgets/app_scaffold.dart';
 import '../../../shared/widgets/app_snack_bar.dart';
 import '../../../shared/widgets/coupon_card.dart';
 import '../../../shared/widgets/empty_state.dart';
-import '../../../shared/widgets/route_loading.dart';
 import '../../../state/providers.dart';
 import 'package:customer_app/data/models/coupon.dart';
 
@@ -50,7 +50,7 @@ class _OffersRouteState extends ConsumerState<OffersRoute> {
       title: AppStrings.offers,
       showBack: true,
       child: _loading
-          ? const Center(child: RouteLoading())
+          ? const ContentFrame(child: ListSkeleton(itemCount: 4, imageSize: 56))
           : ContentFrame(
               child: _offers.isEmpty
                   ? const EmptyState(icon: Icons.local_offer, title: 'No offers', message: 'Check back soon for deals.')

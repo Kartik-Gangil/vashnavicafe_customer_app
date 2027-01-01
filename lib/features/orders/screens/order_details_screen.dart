@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:customer_app/shared/widgets/skeleton_box.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -71,7 +72,7 @@ class _OrderDetailsRouteState extends ConsumerState<OrderDetailsRoute> {
 
   @override
   Widget build(BuildContext context) {
-    if (_loading) return const RouteLoading();
+    if (_loading) return const RouteLoading(child: DetailSkeleton());
     final orders = ref.watch(appStateProvider).orders;
     final order = orders.where((o) => o.id == widget.orderId).firstOrNull;
 

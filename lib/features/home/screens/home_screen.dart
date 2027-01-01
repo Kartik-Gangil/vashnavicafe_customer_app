@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:customer_app/shared/widgets/skeleton_box.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/theme/app_tokens.dart';
@@ -89,7 +90,7 @@ class _HomeRouteState extends ConsumerState<HomeRoute> {
 
   @override
   Widget build(BuildContext context) {
-    if (_loading) return const RouteLoading();
+    if (_loading) return const RouteLoading(child: HomeSkeleton());
     if (_error != null) {
       return Scaffold(
         backgroundColor: AppColors.background,
@@ -205,7 +206,7 @@ class _HomeRouteState extends ConsumerState<HomeRoute> {
                             alignment: Alignment.center,
                             children: [
                               const Icon(Icons.notifications_none_rounded, size: 22, color: AppColors.textPrimary),
-                              if (!appState.notificationsRead)
+                              if (appState.notificationsEnabled && appState.unreadNotificationCount > 0)
                                 Positioned(
                                   top: 8,
                                   right: 9,

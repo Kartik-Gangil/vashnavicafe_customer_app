@@ -1,3 +1,4 @@
+import 'package:permission_handler/permission_handler.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -181,11 +182,27 @@ class _PermissionNotificationsRouteState extends ConsumerState<PermissionNotific
 
   Future<void> _handleAllow() async {
     setState(() => _requesting = true);
+    var granted = false;
     try {
-      await ref.read(authRepositoryProvider).registerPushTokenIfAvailable();
+      final status = await Permission.notification.request();
+      granted = status.isGranted || status.isProvisional;
     } catch (_) {
-      // Non-fatal if push registration is unavailable during onboarding.
+      // Platform may not support runtime notification permission (e.g. web).
+      granted = true;
     }
+    await ref.read(appStateProvider.notifier).setNotificationsEnabled(granted);
+    if (granted) {
+      try {
+        await ref.read(authRepositoryProvider).registerPushTokenIfAvailable();
+      } catch (_) {
+        // Non-fatal if push registration is unavailable during onboarding.
+      }
+    }
+    if (mounted) _completeOnboarding();
+  }
+
+  Future<void> _handleNotNow() async {
+    await ref.read(appStateProvider.notifier).setNotificationsEnabled(false);
     if (mounted) _completeOnboarding();
   }
 
@@ -253,7 +270,7 @@ class _PermissionNotificationsRouteState extends ConsumerState<PermissionNotific
               AppButton(
                 text: AppStrings.notNow,
                 variant: AppButtonVariant.outline,
-                onPressed: _completeOnboarding,
+                onPressed: _handleNotNow,
               ),
               const SizedBox(height: 12),
             ],

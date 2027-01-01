@@ -12,6 +12,8 @@ class StorageService {
   static const String _cartKey = 'cart';
   static const String _favoritesKey = 'favorites';
   static const String _lastOrderKey = 'lastOrder';
+  static const String _readNotificationsKey = 'readNotificationIds';
+  static const String _notificationsEnabledKey = 'notificationsEnabled';
   static const String _schemaVersionKey = 'schemaVersion';
   static const int _schemaVersion = 1;
 
@@ -45,4 +47,16 @@ class StorageService {
   Future<String?> getLastOrder() async => _prefs?.getString(_lastOrderKey);
   Future<void> saveLastOrder(String json) => _prefs?.setString(_lastOrderKey, json) ?? Future.value();
   Future<void> clearLastOrder() => _prefs?.remove(_lastOrderKey) ?? Future.value();
+
+  // Notifications
+  Future<List<String>> getReadNotificationIds() async =>
+      _prefs?.getStringList(_readNotificationsKey) ?? const [];
+  Future<void> saveReadNotificationIds(List<String> ids) =>
+      _prefs?.setStringList(_readNotificationsKey, ids) ?? Future.value();
+  Future<void> clearReadNotificationIds() =>
+      _prefs?.remove(_readNotificationsKey) ?? Future.value();
+  Future<bool> getNotificationsEnabled() async =>
+      _prefs?.getBool(_notificationsEnabledKey) ?? true;
+  Future<void> saveNotificationsEnabled(bool enabled) =>
+      _prefs?.setBool(_notificationsEnabledKey, enabled) ?? Future.value();
 }

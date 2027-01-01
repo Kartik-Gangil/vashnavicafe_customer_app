@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:customer_app/shared/widgets/skeleton_box.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/theme/app_tokens.dart';
@@ -57,7 +58,7 @@ class _MenuItemRouteState extends ConsumerState<MenuItemRoute> {
 
   @override
   Widget build(BuildContext context) {
-    if (_loading) return const RouteLoading();
+    if (_loading) return const RouteLoading(child: DetailSkeleton());
     if (_error != null || _item == null) {
       return AppScaffold(
         title: 'Menu',

@@ -195,6 +195,8 @@ class AppStateNotifier extends StateNotifier<AppState> {
     final cartJson = await _storage.getCart();
     final favJson = await _storage.getFavorites();
     final orderJson = await _storage.getLastOrder();
+    final readNotifIds = (await _storage.getReadNotificationIds()).toSet();
+    final notificationsEnabled = await _storage.getNotificationsEnabled();
 
     Session? session;
     if (sessionJson != null && sessionJson.trim() != '{}') {
@@ -266,6 +268,8 @@ class AppStateNotifier extends StateNotifier<AppState> {
       latestOrder: latestOrder ??
           (_config.isLiveApiEnabled ? null : _seedOrders.first),
       orders: initialOrders,
+      readNotificationIds: readNotifIds,
+      notificationsEnabled: notificationsEnabled,
     );
     _persist();
 
@@ -281,7 +285,9 @@ class AppStateNotifier extends StateNotifier<AppState> {
       refreshAddresses(),
       refreshOrders(),
     ]);
-    await _authRepository?.registerPushTokenIfAvailable();
+    if (state.notificationsEnabled) {
+      await _authRepository?.registerPushTokenIfAvailable();
+    }
   }
 
   void _persist() {
@@ -330,6 +336,7 @@ class AppStateNotifier extends StateNotifier<AppState> {
       appliedCoins: 0,
       recentSearches: const [],
       notificationsRead: false,
+      readNotificationIds: const {},
       clearLatestOrder: true,
       clearQuote: true,
       clearQuoteError: true,
@@ -340,6 +347,7 @@ class AppStateNotifier extends StateNotifier<AppState> {
     await _storage.clearCart();
     await _storage.clearFavorites();
     await _storage.clearLastOrder();
+    await _storage.clearReadNotificationIds();
   }
 
   void setRestaurant(RestaurantProfileDto? restaurant) {
@@ -398,8 +406,40 @@ class AppStateNotifier extends StateNotifier<AppState> {
     state = state.copyWith(recentSearches: const []);
   }
 
+  void markNotificationRead(String id) {
+    if (state.readNotificationIds.contains(id)) return;
+    final next = {...state.readNotificationIds, id};
+    final allRead =
+        state.notifications.every((n) => next.contains(n.id));
+    state = state.copyWith(
+      readNotificationIds: next,
+      notificationsRead: allRead,
+    );
+    unawaited(_storage.saveReadNotificationIds(next.toList()));
+  }
+
   void markAllNotificationsRead() {
-    state = state.copyWith(notificationsRead: true);
+    final next = {
+      ...state.readNotificationIds,
+      ...state.notifications.map((n) => n.id),
+    };
+    state = state.copyWith(
+      readNotificationIds: next,
+      notificationsRead: true,
+    );
+    unawaited(_storage.saveReadNotificationIds(next.toList()));
+  }
+
+  Future<void> setNotificationsEnabled(bool enabled) async {
+    state = state.copyWith(notificationsEnabled: enabled);
+    await _storage.saveNotificationsEnabled(enabled);
+    if (enabled && _config.isLiveApiEnabled && state.session != null) {
+      try {
+        await _authRepository?.registerPushTokenIfAvailable();
+      } catch (_) {
+        // Non-fatal if push token registration is unavailable.
+      }
+    }
   }
 
   void setCart(List<CartItem> value) {

@@ -1,3 +1,4 @@
+import 'package:customer_app/data/models/app_notification.dart';
 import 'package:customer_app/data/models/cart_item.dart';
 import 'package:customer_app/data/models/customer_api_models.dart';
 import 'package:customer_app/data/models/delivery_address.dart';
@@ -33,6 +34,8 @@ class AppState {
       'Cold Coffee',
     ],
     this.notificationsRead = false,
+    this.readNotificationIds = const {},
+    this.notificationsEnabled = true,
   });
 
   final bool hydrated;
@@ -56,6 +59,14 @@ class AppState {
   final int appliedCoins;
   final List<String> recentSearches;
   final bool notificationsRead;
+  final Set<String> readNotificationIds;
+  final bool notificationsEnabled;
+
+  List<AppNotification> get notifications => buildOrderNotifications(orders);
+
+  int get unreadNotificationCount => notifications
+      .where((n) => !readNotificationIds.contains(n.id))
+      .length;
 
   int get cartCount => cart.fold(0, (sum, item) => sum + item.quantity);
   int get cartBadge => cartCount > 9 ? 9 : cartCount;
@@ -99,6 +110,8 @@ class AppState {
     int? appliedCoins,
     List<String>? recentSearches,
     bool? notificationsRead,
+    Set<String>? readNotificationIds,
+    bool? notificationsEnabled,
   }) {
     return AppState(
       hydrated: hydrated ?? this.hydrated,
@@ -125,6 +138,8 @@ class AppState {
       appliedCoins: appliedCoins ?? this.appliedCoins,
       recentSearches: recentSearches ?? this.recentSearches,
       notificationsRead: notificationsRead ?? this.notificationsRead,
+      readNotificationIds: readNotificationIds ?? this.readNotificationIds,
+      notificationsEnabled: notificationsEnabled ?? this.notificationsEnabled,
     );
   }
 

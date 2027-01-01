@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:customer_app/shared/widgets/skeleton_box.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:customer_app/core/network/customer_api_exception.dart';
@@ -14,7 +15,6 @@ import 'package:customer_app/shared/widgets/app_snack_bar.dart';
 import 'package:customer_app/shared/widgets/confirm_dialog.dart';
 import 'package:customer_app/shared/widgets/empty_state.dart';
 import 'package:customer_app/shared/widgets/error_state.dart';
-import 'package:customer_app/shared/widgets/route_loading.dart';
 import 'package:customer_app/state/providers.dart';
 
 class CheckoutAddressRoute extends ConsumerStatefulWidget {
@@ -146,7 +146,7 @@ class _CheckoutAddressRouteState extends ConsumerState<CheckoutAddressRoute> {
               ),
             ),
       child: _loading
-          ? const Center(child: RouteLoading())
+          ? const ContentFrame(child: ListSkeleton(itemCount: 4, imageSize: 44))
           : _error != null
               ? ErrorState(message: _error!, onRetry: _load)
               : ContentFrame(
