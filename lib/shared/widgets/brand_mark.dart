@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../../core/theme/app_tokens.dart';
+import 'package:customer_app/core/theme/app_tokens.dart';
 
 class BrandMark extends StatelessWidget {
   const BrandMark({super.key, this.size = 48});
@@ -7,12 +7,13 @@ class BrandMark extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final radius = size * 0.24;
     return Container(
       width: size,
       height: size,
       decoration: BoxDecoration(
         color: AppColors.primary,
-        shape: BoxShape.circle,
+        borderRadius: BorderRadius.circular(radius),
         boxShadow: [
           BoxShadow(
             color: AppColors.primary.withValues(alpha: 0.25),
@@ -21,16 +22,21 @@ class BrandMark extends StatelessWidget {
           ),
         ],
       ),
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          Icon(Icons.restaurant, color: Colors.white, size: size * 0.54),
-          Positioned(
-            right: size * 0.16,
-            bottom: size * 0.18,
-            child: Icon(Icons.eco, color: Colors.white.withValues(alpha: 0.9), size: size * 0.24),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(radius),
+        child: Image.asset(
+          'assets/images/logo.png',
+          width: size,
+          height: size,
+          fit: BoxFit.cover,
+          errorBuilder: (_, __, ___) => Center(
+            child: Icon(
+              Icons.local_cafe_rounded,
+              color: Colors.white,
+              size: size * 0.54,
+            ),
           ),
-        ],
+        ),
       ),
     );
   }
